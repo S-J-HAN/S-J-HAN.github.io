@@ -29,7 +29,10 @@
   .controls{display:flex;gap:8px;flex-wrap:wrap}
   button,.chip{background:var(--chip);color:inherit;border:1px solid var(--line);border-radius:999px;padding:7px 13px;font:inherit;cursor:pointer;backdrop-filter:blur(8px)}
   button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
-  main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:12px 24px 20px;height:calc(100vh - 92px);min-height:420px}
+  /* rows keep the size they had before the Muse row was added; that row sits below and the page scrolls to it */
+  main{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:max(388px,min(calc(100vh - 124px),calc(32vw - 32px)));gap:16px;padding:12px 24px 20px}
+  /* the four Muse models form their own bottom row, centred under the eight above */
+  .panel.row-start{grid-column-start:3}
   .panel{position:relative;border:1px solid var(--line);border-radius:4px;touch-action:none;outline:none;overflow:hidden}
   .panel:focus-visible{border-color:var(--accent)}
   .label{position:absolute;left:12px;top:10px;pointer-events:none}
@@ -40,9 +43,16 @@
   footer{color:var(--muted);text-align:center;font-size:12px;padding:0 16px 16px}
   #fallback{display:none;margin:0 24px 16px;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--chip)}
   #fallback.show{display:block}
+  @media (max-width:1750px){
+    main{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max(296px,calc((100vh - 140px)/2))}
+    .panel.row-start{grid-column-start:auto}
+  }
+  @media (max-width:1050px){
+    main{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max(300px,calc((100vh - 172px)/4))}
+  }
   @media (max-width:760px){
     header{padding:14px 16px 4px}
-    main{grid-template-columns:1fr;height:auto;padding:10px 16px 16px;gap:14px}
+    main{grid-template-columns:1fr;grid-auto-rows:auto;padding:10px 16px 16px;gap:14px}
     .panel{height:62vh;min-height:320px}
     #fallback{margin:0 16px 14px}
   }
@@ -54,10 +64,10 @@
 <header>
   <div>
     <h1>Head models, side by side</h1>
-    <p class="sub">Three models generated from the same reference photo.</p>
+    <p class="sub">Twelve models generated from the same reference photo.</p>
   </div>
   <div class="controls">
-    <button id="link" aria-pressed="true" title="Rotate and zoom all three together">Linked views</button>
+    <button id="link" aria-pressed="true" title="Rotate and zoom all twelve together">Linked views</button>
     <button id="rot" aria-pressed="false">Auto-rotate</button>
     <button id="reset">Reset</button>
   </div>
@@ -77,10 +87,26 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
+// Each model was exported at a slightly different head angle. `q` (x,y,z,w) turns it to face straight ahead,
+// rotating about `pivot` (the face centre, in metres). Measured from MediaPipe face landmarks on front renders:
+// yaw and roll from left/right symmetry of the upper face, pitch from a fit to MediaPipe's canonical face.
 const MODELS=[
-  {key:'fable',  name:'Fable 5.2',  file:'head-fable-5.2.glb'},
-  {key:'opus',   name:'Opus 5.5',   file:'head-opus-5.5.glb'},
-  {key:'sonnet', name:'Sonnet 5.5', file:'head-sonnet-5.5.glb'},
+  {key:'fable',  name:'Fable 5.2',  file:'head-fable-5.2.glb',  q:[0.042566,0.037985,-0.071813,0.995785], pivot:[-0.007171,0.151810,0.090390]},
+  {key:'opus',   name:'Opus 5.5',   file:'head-opus-5.5.glb',   q:[-0.114598,0.006022,-0.029317,0.992961], pivot:[0.000090,0.120019,0.093211]},
+  {key:'sonnet', name:'Sonnet 5.5', file:'head-sonnet-5.5.glb', q:[0.011596,-0.008646,0.001264,0.999895], pivot:[-0.004552,0.003049,0.058969]},
+  // Haiku's build already levels roll and corrects yaw from the landmarks, so it needs no turn.
+  {key:'haiku',  name:'Haiku 5.5',  file:'head-haiku-5.5.glb',  q:[0,0,0,1], pivot:[0,0,0]},
+  {key:'gpt-6.2-astra', name:'GPT 6.2 Astra', file:'head-gpt-6.2-astra.glb', q:[0,0,0,1], pivot:[0,0,0]},
+  {key:'gpt-6.2-sol', name:'GPT 6.2 Sol', file:'head-gpt-6.2-sol.glb', q:[0,0,0,1], pivot:[0,0,0]},
+  {key:'gpt-6.1-terra', name:'GPT 6.1 Terra', file:'head-gpt-6.1-terra.glb', q:[0,0,0,1], pivot:[0,0,0]},
+  // Luna is exported in arbitrary units (~2.53 tall); `scale` brings it to the same ~0.3 m as the others.
+  {key:'gpt-6-luna', name:'GPT 6 Luna', file:'head-gpt-6-luna.glb', q:[0,0,0,1], pivot:[0,0,0], scale:0.3/2.53},
+  // The Muse meshes come out of the same image-to-3D service, normalised to a ~2-unit cube (head and shoulders),
+  // already upright and facing +Z, so they only need scaling to ~0.3 m.
+  {key:'muse-wonder-1.0', name:'Muse Wonder 1.0', file:'head-muse-wonder-1.0.glb', q:[0,0,0,1], pivot:[0,0,0], scale:0.15, rowStart:true},
+  {key:'muse-spark-1.3',  name:'Muse Spark 1.3',  file:'head-muse-spark-1.3.glb',  q:[0,0,0,1], pivot:[0,0,0], scale:0.15},
+  {key:'muse-spark-1.2',  name:'Muse Spark 1.2',  file:'head-muse-spark-1.2.glb',  q:[0,0,0,1], pivot:[0,0,0], scale:0.15},
+  {key:'muse-ember-1.0',  name:'Muse Ember 1.0',  file:'head-muse-ember-1.0.glb',  q:[0,0,0,1], pivot:[0,0,0], scale:0.15},
 ];
 
 const canvas=document.getElementById('c');
@@ -97,7 +123,7 @@ const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim
 let linked=true, autoRotate=false, syncing=false, active=null;
 const panels=MODELS.map(m=>{
   const el=document.createElement('section');
-  el.className='panel'; el.tabIndex=0; el.setAttribute('aria-label',m.name+' model');
+  el.className='panel'+(m.rowStart?' row-start':''); el.tabIndex=0; el.setAttribute('aria-label',m.name+' model');
   el.innerHTML=`<div class="label"><b>${m.name}</b></div><div class="stats"></div><div class="status">Loading…</div>`;
   grid.appendChild(el);
   const scene=new THREE.Scene(); scene.environment=envTex; scene.environmentIntensity=0.7;
@@ -146,7 +172,13 @@ function syncFrom(src){
 }
 
 function show(p,gltf,bytes){
-  p.obj=gltf.scene; let tris=0;
+  // rotate about the face centre so every head looks straight ahead: x' = q·(x − pivot) + pivot
+  p.obj=new THREE.Group(); p.obj.add(gltf.scene);
+  gltf.scene.scale.setScalar(p.scale??1);
+  gltf.scene.position.set(...p.pivot).negate();
+  p.obj.quaternion.set(...p.q).normalize(); p.obj.position.set(...p.pivot);
+  p.obj.updateMatrixWorld(true);
+  let tris=0;
   p.obj.traverse(o=>{
     if(!o.isMesh) return;
     const g=o.geometry; tris+=(g.index?g.index.count:g.attributes.position.count)/3;
