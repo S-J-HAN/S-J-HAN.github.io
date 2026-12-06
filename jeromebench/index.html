@@ -7,22 +7,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap">
 <style>
-  :root{color-scheme:light; --fg:#1d2430; --muted:#6b7482; --gap:6px; --pad:8px; --head:76px; --labelw:72px}
+  :root{color-scheme:light; --fg:#1d2430; --muted:#6b7482; --gap:6px; --pad:8px; --head:76px}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#fff}
   body{font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:var(--fg);overflow:hidden}
   #c{position:fixed;inset:0;width:100vw;height:100vh;display:block;pointer-events:none}
   /* Masthead, then three rows of four filling the rest of the viewport. Width is capped so panels stay a little narrower than tall. */
   .wrap{position:relative;margin:0 auto;padding:0 var(--pad);
-        width:min(100%,calc((100dvh - var(--head) - 2*var(--pad) - 2*var(--gap))/3*0.9*4 + 4*var(--gap) + 2*var(--pad) + var(--labelw)))}
+        width:min(100%,calc((100dvh - var(--head) - 2*var(--pad) - 2*var(--gap))/3*0.9*4 + 3*var(--gap) + 2*var(--pad)))}
   header{display:flex;align-items:flex-end;height:var(--head);padding:0 2px 10px;border-bottom:1px solid var(--fg)}
   h1{margin:0;font:400 46px/1 "Instrument Serif",Georgia,serif;letter-spacing:-.02em}
-  main{display:grid;grid-template-columns:var(--labelw) repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));
+  main{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));
        gap:var(--gap);padding:var(--pad) 0;height:calc(100dvh - var(--head))}
-  .rowlabel{font:italic 400 22px/1 "Instrument Serif",Georgia,serif;padding-top:8px}
   .panel{position:relative;touch-action:none;outline:none;border-radius:4px}
   .panel:focus-visible{box-shadow:0 0 0 1px var(--muted)}
-  .label{position:absolute;left:0;right:0;bottom:4px;text-align:center;font:400 17px/1 "Instrument Serif",Georgia,serif;pointer-events:none}
+  .label{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;align-items:center;gap:6px;font:400 17px/1 "Instrument Serif",Georgia,serif;pointer-events:none}
+  .label svg{width:13px;height:13px;flex:none;fill:currentColor}
   .status{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);pointer-events:none}
   /* phones: two columns, scroll */
   @media (max-width:700px),(max-height:420px){
@@ -31,7 +31,6 @@
     main{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto;height:auto;padding:16px 0}
     main>*{grid-column:auto!important;grid-row:auto!important}
     .panel{height:44vh}
-    .rowlabel{grid-column:1/-1!important;padding-top:4px}
   }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -52,20 +51,26 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 // Each model was exported at a slightly different head angle. `q` (x,y,z,w) turns it to face straight ahead,
 // rotating about `pivot` (the face centre, in metres). `scale` brings models in other units to ~0.3 m tall.
 const M='../models/';
+// Company logos (24×24 paths from Simple Icons, simpleicons.org), drawn in the text colour before each model name.
+const LOGOS={
+  Anthropic:'M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z',
+  OpenAI:'M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z',
+  Meta:'M6.915 4.03c-1.968 0-3.683 1.28-4.871 3.113C.704 9.208 0 11.883 0 14.449c0 .706.07 1.369.21 1.973a6.624 6.624 0 0 0 .265.86 5.297 5.297 0 0 0 .371.761c.696 1.159 1.818 1.927 3.593 1.927 1.497 0 2.633-.671 3.965-2.444.76-1.012 1.144-1.626 2.663-4.32l.756-1.339.186-.325c.061.1.121.196.183.3l2.152 3.595c.724 1.21 1.665 2.556 2.47 3.314 1.046.987 1.992 1.22 3.06 1.22 1.075 0 1.876-.355 2.455-.843a3.743 3.743 0 0 0 .81-.973c.542-.939.861-2.127.861-3.745 0-2.72-.681-5.357-2.084-7.45-1.282-1.912-2.957-2.93-4.716-2.93-1.047 0-2.088.467-3.053 1.308-.652.57-1.257 1.29-1.82 2.05-.69-.875-1.335-1.547-1.958-2.056-1.182-.966-2.315-1.303-3.454-1.303zm10.16 2.053c1.147 0 2.188.758 2.992 1.999 1.132 1.748 1.647 4.195 1.647 6.4 0 1.548-.368 2.9-1.839 2.9-.58 0-1.027-.23-1.664-1.004-.496-.601-1.343-1.878-2.832-4.358l-.617-1.028a44.908 44.908 0 0 0-1.255-1.98c.07-.109.141-.224.211-.327 1.12-1.667 2.118-2.602 3.358-2.602zm-10.201.553c1.265 0 2.058.791 2.675 1.446.307.327.737.871 1.234 1.579l-1.02 1.566c-.757 1.163-1.882 3.017-2.837 4.338-1.191 1.649-1.81 1.817-2.486 1.817-.524 0-1.038-.237-1.383-.794-.263-.426-.464-1.13-.464-2.046 0-2.221.63-4.535 1.66-6.088.454-.687.964-1.226 1.533-1.533a2.264 2.264 0 0 1 1.088-.285z',
+};
 const ROWS=[
-  {family:'Claude', models:[
+  {company:'Anthropic', models:[
     {name:'Fable 5.2',  file:'head-fable-5.2.glb',  q:[0.042566,0.037985,-0.071813,0.995785], pivot:[-0.007171,0.151810,0.090390]},
     {name:'Opus 5.5',   file:'head-opus-5.5.glb',   q:[-0.114598,0.006022,-0.029317,0.992961], pivot:[0.000090,0.120019,0.093211]},
     {name:'Sonnet 5.5', file:'head-sonnet-5.5.glb', q:[0.011596,-0.008646,0.001264,0.999895], pivot:[-0.004552,0.003049,0.058969]},
     {name:'Haiku 5.5',  file:'head-haiku-5.5.glb'},
   ]},
-  {family:'GPT', models:[
+  {company:'OpenAI', models:[
     {name:'GPT 6.2 Astra', file:'head-gpt-6.2-astra.glb'},
     {name:'GPT 6.2 Sol',   file:'head-gpt-6.2-sol.glb'},
     {name:'GPT 6.1 Terra', file:'head-gpt-6.1-terra.glb'},
     {name:'GPT 6 Luna',    file:'head-gpt-6-luna.glb', scale:0.3/2.53},
   ]},
-  {family:'Muse', models:[
+  {company:'Meta', models:[
     {name:'Muse Wonder 1.0', file:'head-muse-wonder-1.0.glb', scale:0.15},
     {name:'Muse Spark 1.3',  file:'head-muse-spark-1.3.glb',  scale:0.15},
     {name:'Muse Spark 1.2',  file:'head-muse-spark-1.2.glb',  scale:0.15},
@@ -95,13 +100,11 @@ const shadowTex=(()=>{
 // Views are linked: dragging or zooming one panel moves all of them. Double-click resets.
 let syncing=false, active=null;
 const panels=ROWS.flatMap((row,ri)=>{
-  const d=document.createElement('div'); d.className='rowlabel'; d.textContent=row.family;
-  d.style.gridColumn='1'; d.style.gridRow=String(ri+1); grid.appendChild(d);
   return row.models.map((m,ci)=>{
     const el=document.createElement('section');
     el.className='panel'; el.tabIndex=0; el.setAttribute('aria-label',m.name+' model');
-    el.style.gridColumn=String(ci+2); el.style.gridRow=String(ri+1);
-    el.innerHTML=`<div class="label">${m.name}</div><div class="status">Loading…</div>`;
+    el.style.gridColumn=String(ci+1); el.style.gridRow=String(ri+1);
+    el.innerHTML=`<div class="label"><svg viewBox="0 0 24 24" role="img" aria-label="${row.company}"><path d="${LOGOS[row.company]}"/></svg>${m.name}</div><div class="status">Loading…</div>`;
     grid.appendChild(el);
     const scene=new THREE.Scene(); scene.environment=envTex; scene.environmentIntensity=0.7;
     const key=new THREE.DirectionalLight(0xfff2e6,1.5), fill=new THREE.DirectionalLight(0xdde8ff,0.35);
