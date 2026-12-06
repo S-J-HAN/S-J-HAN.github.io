@@ -109,7 +109,7 @@ const panels=ROWS.flatMap((row,ri)=>{
     const camera=new THREE.PerspectiveCamera(28,1,0.01,20);
     const controls=new OrbitControls(camera,el);
     controls.enableDamping=true; controls.dampingFactor=0.08;
-    const p={q:[0,0,0,1],pivot:[0,0,0],scale:1,...m,index:ri*4+ci,el,scene,camera,controls,key,fill,home:null,obj:null,look:null,yaw:0,pitch:0};
+    const p={q:[0,0,0,1],pivot:[0,0,0],scale:1,...m,el,scene,camera,controls,key,fill,home:null,obj:null};
     controls.addEventListener('start',()=>{ active=p; });
     controls.addEventListener('change',()=>{ if(!syncing&&p===active) syncFrom(p); });
     el.addEventListener('dblclick',resetAll);
@@ -164,9 +164,7 @@ function show(p,gltf){
   });
   const box=new THREE.Box3().setFromObject(p.obj);
   p.center=box.getCenter(new THREE.Vector3()); p.size=box.getSize(new THREE.Vector3());
-  // `look` turns the whole head about its own centre to follow the cursor
-  p.look=new THREE.Group(); p.look.rotation.order='YXZ'; p.look.position.copy(p.center);
-  p.obj.position.sub(p.center); p.look.add(p.obj); p.scene.add(p.look);
+  p.scene.add(p.obj);
   const s=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,toneMapped:false,opacity:0.55}));
   // capped so busts with wide, slanted bases don't throw a shadow past their panel edge
   s.rotation.x=-Math.PI/2; s.scale.set(Math.min(p.size.x*1.5,0.28),Math.min(p.size.z*1.7,0.2),1);
@@ -177,34 +175,16 @@ function show(p,gltf){
 const fail=p=>{ const s=p.el.querySelector('.status'); if(s) s.textContent='Not loaded'; };
 for(const p of panels) loader.load(M+p.file,g=>show(p,g),undefined,()=>fail(p));
 
-// Heads turn toward the mouse; with no mouse (touch, or idle for 6 s) they drift gently on their own.
-let mouse=null, lastMove=-1e9;
-addEventListener('pointermove',e=>{ if(e.pointerType==='mouse'){ mouse={x:e.clientX,y:e.clientY}; lastMove=performance.now(); } });
-document.addEventListener('pointerleave',()=>{ mouse=null; });
-
-const clock=new THREE.Clock();
 function resize(){ renderer.setSize(innerWidth,innerHeight,false); }
 addEventListener('resize',resize); resize();
 const lightOff=new THREE.Vector3(), tmp=new THREE.Vector3();
-const clamp=THREE.MathUtils.clamp;
 renderer.setAnimationLoop(()=>{
-  const dt=Math.min(clock.getDelta(),0.1), t=clock.elapsedTime;
   renderer.setScissor(0,0,innerWidth,innerHeight); renderer.setClearColor(0x000000,0); renderer.clear();
   // the dragged panel updates last so its damping glide drives the others
   for(const p of panels) if(p!==active) p.controls.update();
   if(active) active.controls.update();
-  const k=1-Math.exp(-dt*6);
   for(const p of panels){
     const r=p.el.getBoundingClientRect();
-    if(p.look){
-      let ty, tx;
-      if(mouse&&performance.now()-lastMove<6000){
-        ty=clamp(Math.atan2(mouse.x-(r.left+r.width/2),520),-0.75,0.75);
-        tx=clamp(Math.atan2(mouse.y-(r.top+r.height*0.42),520),-0.45,0.45);
-      } else { ty=0.35*Math.sin(t*0.5+p.index*0.4); tx=0.08*Math.sin(t*0.37+p.index*0.9); }
-      p.yaw+=(ty-p.yaw)*k; p.pitch+=(tx-p.pitch)*k;
-      p.look.rotation.set(p.pitch,p.yaw,0);
-    }
     if(r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth||r.width<2) continue;
     const x=r.left, y=innerHeight-r.bottom;
     renderer.setViewport(x,y,r.width,r.height); renderer.setScissor(x,y,r.width,r.height);
