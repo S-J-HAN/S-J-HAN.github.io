@@ -91,22 +91,22 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 // rotating about `pivot` (the face centre, in metres). Measured from MediaPipe face landmarks on front renders:
 // yaw and roll from left/right symmetry of the upper face, pitch from a fit to MediaPipe's canonical face.
 const MODELS=[
-  {key:'fable',  name:'Fable 5.2',  file:'head-fable-5.2.glb',  q:[0.042566,0.037985,-0.071813,0.995785], pivot:[-0.007171,0.151810,0.090390]},
-  {key:'opus',   name:'Opus 5.5',   file:'head-opus-5.5.glb',   q:[-0.114598,0.006022,-0.029317,0.992961], pivot:[0.000090,0.120019,0.093211]},
-  {key:'sonnet', name:'Sonnet 5.5', file:'head-sonnet-5.5.glb', q:[0.011596,-0.008646,0.001264,0.999895], pivot:[-0.004552,0.003049,0.058969]},
+  {key:'fable',  name:'Fable 5.2',  file:'models/head-fable-5.2.glb',  q:[0.042566,0.037985,-0.071813,0.995785], pivot:[-0.007171,0.151810,0.090390]},
+  {key:'opus',   name:'Opus 5.5',   file:'models/head-opus-5.5.glb',   q:[-0.114598,0.006022,-0.029317,0.992961], pivot:[0.000090,0.120019,0.093211]},
+  {key:'sonnet', name:'Sonnet 5.5', file:'models/head-sonnet-5.5.glb', q:[0.011596,-0.008646,0.001264,0.999895], pivot:[-0.004552,0.003049,0.058969]},
   // Haiku's build already levels roll and corrects yaw from the landmarks, so it needs no turn.
-  {key:'haiku',  name:'Haiku 5.5',  file:'head-haiku-5.5.glb',  q:[0,0,0,1], pivot:[0,0,0]},
-  {key:'gpt-6.2-astra', name:'GPT 6.2 Astra', file:'head-gpt-6.2-astra.glb', q:[0,0,0,1], pivot:[0,0,0]},
-  {key:'gpt-6.2-sol', name:'GPT 6.2 Sol', file:'head-gpt-6.2-sol.glb', q:[0,0,0,1], pivot:[0,0,0]},
-  {key:'gpt-6.1-terra', name:'GPT 6.1 Terra', file:'head-gpt-6.1-terra.glb', q:[0,0,0,1], pivot:[0,0,0]},
+  {key:'haiku',  name:'Haiku 5.5',  file:'models/head-haiku-5.5.glb',  q:[0,0,0,1], pivot:[0,0,0]},
+  {key:'gpt-6.2-astra', name:'GPT 6.2 Astra', file:'models/head-gpt-6.2-astra.glb', q:[0,0,0,1], pivot:[0,0,0]},
+  {key:'gpt-6.2-sol', name:'GPT 6.2 Sol', file:'models/head-gpt-6.2-sol.glb', q:[0,0,0,1], pivot:[0,0,0]},
+  {key:'gpt-6.1-terra', name:'GPT 6.1 Terra', file:'models/head-gpt-6.1-terra.glb', q:[0,0,0,1], pivot:[0,0,0]},
   // Luna is exported in arbitrary units (~2.53 tall); `scale` brings it to the same ~0.3 m as the others.
-  {key:'gpt-6-luna', name:'GPT 6 Luna', file:'head-gpt-6-luna.glb', q:[0,0,0,1], pivot:[0,0,0], scale:0.3/2.53},
+  {key:'gpt-6-luna', name:'GPT 6 Luna', file:'models/head-gpt-6-luna.glb', q:[0,0,0,1], pivot:[0,0,0], scale:0.3/2.53},
   // The Muse meshes come out of the same image-to-3D service, normalised to a ~2-unit cube (head and shoulders),
   // already upright and facing +Z, so they only need scaling to ~0.3 m.
-  {key:'muse-wonder-1.0', name:'Muse Wonder 1.0', file:'head-muse-wonder-1.0.glb', q:[0,0,0,1], pivot:[0,0,0], scale:0.15, rowStart:true},
-  {key:'muse-spark-1.3',  name:'Muse Spark 1.3',  file:'head-muse-spark-1.3.glb',  q:[0,0,0,1], pivot:[0,0,0], scale:0.15},
-  {key:'muse-spark-1.2',  name:'Muse Spark 1.2',  file:'head-muse-spark-1.2.glb',  q:[0,0,0,1], pivot:[0,0,0], scale:0.15},
-  {key:'muse-ember-1.0',  name:'Muse Ember 1.0',  file:'head-muse-ember-1.0.glb',  q:[0,0,0,1], pivot:[0,0,0], scale:0.15},
+  {key:'muse-wonder-1.0', name:'Muse Wonder 1.0', file:'models/head-muse-wonder-1.0.glb', q:[0,0,0,1], pivot:[0,0,0], scale:0.15, rowStart:true},
+  {key:'muse-spark-1.3',  name:'Muse Spark 1.3',  file:'models/head-muse-spark-1.3.glb',  q:[0,0,0,1], pivot:[0,0,0], scale:0.15},
+  {key:'muse-spark-1.2',  name:'Muse Spark 1.2',  file:'models/head-muse-spark-1.2.glb',  q:[0,0,0,1], pivot:[0,0,0], scale:0.15},
+  {key:'muse-ember-1.0',  name:'Muse Ember 1.0',  file:'models/head-muse-ember-1.0.glb',  q:[0,0,0,1], pivot:[0,0,0], scale:0.15},
 ];
 
 const canvas=document.getElementById('c');
