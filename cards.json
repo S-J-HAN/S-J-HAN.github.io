@@ -91,22 +91,22 @@
     "tag": "research",
     "image": "images/inductive-reasoning.jpg",
     "back": [
-      { "image": "" },
-      { "title": "Inductive reasoning in humans and large language models" },
-      { "subtitle": "Cognitive Systems Research 2024" },
-      { "text": "" },
-      { "button": { "label": "Read the paper", "url": "" } }
+      { "image": "images/inductive.jpg" },
+      { "align": "left", "lineSpacing": 1, "size": 25, "text": "**Inductive reasoning in humans and large language models**" },
+      { "lineSpacing": 1.5, "text": "*Han\\*, Ransom, Perfors & Kemp\nCognitive Systems Research, 2023*" },
+      { "lineSpacing": 1.5, "text": "The impressive recent performance of large language models has led many to wonder to what extent they can serve as models of general intelligence or are similar to human cognition. We address this issue by applying GPT-3.5 and GPT-4 to a classic problem in human inductive reasoning known as property induction. Over two experiments, we elicit human judgments on a range of property induction tasks spanning multiple domains. Although GPT-3.5 struggles to capture many aspects of human behavior, GPT-4 is much more successful: for the most part, its performance qualitatively matches that of humans, and the only notable exception is its failure to capture the phenomenon of premise non-monotonicity. Our work demonstrates that property induction allows for interesting comparisons between human and machine intelligence and provides two large datasets that can serve as benchmarks for future work in this vein.\n\n" },
+      { "button": { "label": "Read the paper", "url": "https://www.sciencedirect.com/science/article/pii/S1389041723000839" } }
     ]
   },
   {
     "tag": "research",
     "image": "images/chinese-characters.jpg",
     "back": [
-      { "image": "" },
-      { "title": "Simplification is not dominant in the evolution of Chinese characters" },
-      { "subtitle": "Open Mind 2022" },
-      { "text": "" },
-      { "button": { "label": "Read the paper", "url": "" } }
+      { "image": "images/chinese.jpg" },
+      { "align": "left", "lineSpacing": 1, "size": 25, "text": "**Simplification is not dominant in the evolution of Chinese characters**" },
+      { "lineSpacing": 1.5, "text": "*Han\\*, Kelly, Winters & Kemp\nOpen Mind, 2022*" },
+      { "lineSpacing": 1.5, "text": "Linguistic systems are hypothesised to be shaped by pressures towards communicative efficiency that drive processes of simplification. A longstanding illustration of this idea is the claim that Chinese characters have progressively simplified over time. Here we test this claim by analyzing a dataset with more than half a million images of Chinese characters spanning more than 3,000 years of recorded history. We find no consistent evidence of simplification through time, and contrary to popular belief we find that modern Chinese characters are higher in visual complexity than their earliest known counterparts. One plausible explanation for our findings is that simplicity trades off with distinctiveness, and that characters have become less simple because of pressures towards distinctiveness. Our findings are therefore compatible with functional accounts of language but highlight the diverse and sometimes counterintuitive ways in which linguistic systems are shaped by pressures for communicative efficiency.\n\n" },
+      { "button": { "label": "Read the paper", "url": "https://direct.mit.edu/opmi/article/doi/10.1162/opmi_a_00064/113702/Simplification-Is-Not-Dominant-in-the-Evolution-of" } }
     ]
   }
 ]
