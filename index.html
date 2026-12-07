@@ -119,6 +119,7 @@
   /* Dots under the phone card row, and the phone-only line break and one-space indent in the name
      (all hidden on wider screens) */
   .dots{display:none}
+  .stack-nav{display:none}
   .phone-br{display:none}
 
   @media (max-width:640px){
@@ -135,14 +136,31 @@
     .links{grid-column:1/-1;margin-top:-4px}
     /* Phones: the cards sit in one centred stack, all in the same grid cell. Swipe left to flick the top card
        away, right to pull the last one back on (see "Phone card stack" in the script). */
-    .grid{--cw:min(78vw,340px);display:grid;grid-template-columns:var(--cw);justify-content:center;
+    .stack-wrap{--cw:min(78vw,340px)}
+    .grid{display:grid;grid-template-columns:var(--cw);justify-content:center;
           touch-action:pan-y;user-select:none;-webkit-user-select:none}
     .grid>.card{grid-area:1/1;transition:box-shadow .25s ease}
     .grid a,.grid img{-webkit-user-drag:none}
-    .dots{display:flex;justify-content:center;gap:2px;margin-top:18px}
+    .filter-row{margin-bottom:30px}   /* room above the stack (20px on the grid) */
+    .dots{display:flex;justify-content:center;gap:2px;margin-top:27px}
     .dots button{display:flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;background:none;cursor:pointer}
     .dots button::before{content:"";width:7px;height:7px;border-radius:999px;background:#d3d8de;transition:width .25s ease,background-color .25s ease}
     .dots button.on::before{width:20px;background:var(--pill,#ec6a1e)}
+    /* With a mouse or trackpad (a narrow browser window): light grey round buttons either side of the stack step
+       back and forward. The stack narrows if needed so they fit beside it. */
+    @media (hover:hover) and (pointer:fine){
+      .stack-wrap{position:relative}
+      .stack-wrap{--cw:min(78vw,340px,100vw - 48px - 2*(40px + 24px))}
+      .stack-nav{position:absolute;top:50%;z-index:2;display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;
+                 border:0;border-radius:50%;background:#eef0f3;color:#4a5260;cursor:pointer;transform:translateY(-50%);
+                 transition:background-color .15s ease,color .15s ease,opacity .2s ease}
+      .stack-nav.prev{right:calc(50% + var(--cw)/2 + 24px)}
+      .stack-nav.next{left:calc(50% + var(--cw)/2 + 24px)}
+      .stack-nav:hover{background:#e2e5ea;color:var(--fg)}
+      .stack-nav:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+      .stack-nav:disabled{opacity:.4;cursor:default;background:#eef0f3;color:#4a5260}
+      .stack-nav svg{width:20px;height:20px}
+    }
   }
 </style>
 </head>
@@ -178,7 +196,11 @@
     </div>
   </div>
   <!-- Cards are built from cards.json (see "Cards" in the script) -->
-  <main class="grid"></main>
+  <div class="stack-wrap">
+    <main class="grid"></main>
+    <button class="stack-nav prev" type="button" aria-label="Previous card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
+    <button class="stack-nav next" type="button" aria-label="Next card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+  </div>
   <div class="dots" aria-hidden="true"></div>
 
 </div>
@@ -1003,7 +1025,13 @@
     return a;
   }
   const hideIfGone=c=>()=>{ if(visible().indexOf(c)<stack.index) c.style.visibility='hidden'; };
-  function stackDots(){ [...dotsEl.children].forEach((d,i)=>d.classList.toggle('on',i===stack.index)); }
+  const navPrev=document.querySelector('.stack-nav.prev'), navNext=document.querySelector('.stack-nav.next');
+  function stackDots(){
+    [...dotsEl.children].forEach((d,i)=>d.classList.toggle('on',i===stack.index));
+    navPrev.disabled=stack.index<=0; navNext.disabled=stack.index>=visible().length-1;
+  }
+  navPrev.addEventListener('click',()=>{ if(!busy()&&!stack.drag) stackGoTo(stack.index-1); });
+  navNext.addEventListener('click',()=>{ if(!busy()&&!stack.drag) stackGoTo(stack.index+1); });
   function stackBuildDots(){
     dotsEl.replaceChildren(...visible().map((c,i)=>{
       const b=document.createElement('button'); b.type='button'; b.tabIndex=-1;
