@@ -72,7 +72,7 @@
   /* Picked-up card: a flipper laid out at its in-hand size (near full screen), with the card's front on one face
      and its back (summary, facts, links) on the other. The script animates it from the card's slot. */
   .lift{position:fixed;inset:0;z-index:50}
-  /* The picked-up card has a minimum width; in a shorter window this layer scrolls to show the rest of it */
+  /* The picked-up card grows to fit everything on its back; when it's taller than the window, this layer scrolls */
   .lift-scroll{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;perspective:1800px}
   .lift-spacer{position:absolute;left:0;width:1px;height:1px;pointer-events:none}
   .lift[hidden]{display:none}
@@ -82,12 +82,13 @@
   .front .card{position:absolute;left:0;top:0;margin:0;transform-origin:0 0;transition:none;pointer-events:none}
   .back{transform:rotateY(180deg);background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;container-type:inline-size;
         box-shadow:0 30px 80px rgba(18,22,30,.28),0 4px 12px rgba(18,22,30,.08)}
-  /* Back of the card (filled from each card's "back" in cards.json): image, title, subtitle and text scroll if
-     they run long; the button stays pinned to the bottom. */
-  .back-inner{position:absolute;inset:0;display:flex;flex-direction:column;--pad:clamp(18px,6cqi,32px)}
+  /* Back of the card (filled from each card's "back" in cards.json): image, title, subtitle and text in order,
+     then the row of buttons at the bottom. The script sets its min-height to the card's height, so a short back
+     still puts the buttons at the card's bottom edge and a long one makes the card taller. */
+  .back-inner{position:relative;display:flex;flex-direction:column;--pad:clamp(18px,6cqi,32px)}
   /* Phones: the picked-up card fills the screen, so its back has no frame */
   .lift.full .back{border:0;border-radius:0;box-shadow:none}
-  .back-content{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:var(--pad) var(--pad) 8px}
+  .back-content{flex:1 0 auto;display:flex;flex-direction:column;gap:12px;padding:var(--pad) var(--pad) 8px}
   /* full width; very tall images are cropped to a band (about half the card) so the text stays in view */
   .back-image{display:block;flex:none;width:100%;height:auto;max-height:64cqi;object-fit:cover;border-radius:12px;margin-bottom:6px}
   .back-content h2{margin:0;font:var(--hweight) clamp(26px,8cqi,44px)/1.05 var(--hfont);letter-spacing:var(--htrack)}
@@ -101,12 +102,6 @@
   .back-row{display:flex;justify-content:flex-end}   /* a button in the middle of the back */
   /* {"space": n}: n units of extra whitespace, 16px each (it cancels one of the 12px gaps around it) */
   .back-space{flex:none;height:calc(var(--n,1)*16px);margin-top:-12px}
-  /* No visible scrollbar on the back; it still scrolls by wheel, trackpad, touch and keyboard, and the fade below shows there's more */
-  .back-content{scrollbar-width:none}
-  .back-content::-webkit-scrollbar{display:none}
-  /* While there's more to scroll, the content fades out at the bottom edge instead of cutting off */
-  .back-content.more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 96px),transparent);
-                     mask-image:linear-gradient(to bottom,#000 calc(100% - 96px),transparent)}
   .back-cta{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padding:12px var(--pad) var(--pad)}
   .back-button{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 26px;border-radius:999px;
                background:#ec6a1e;color:#fff;font:600 17px/1.2 var(--bfont);text-align:center;text-decoration:none;cursor:pointer;
@@ -165,7 +160,7 @@
       <p class="blurb">PhD student at Stanford studying cognitive science and AI. I work on efficient, lifelong learning in humans and machines, mostly through the lens of language.</p>
       <ul class="links">
         <!-- Brand icons: 24×24 paths from Simple Icons (simpleicons.org); CV icon is a plain document outline -->
-        <li><a href="https://scholar.google.com/citations?user=Mm9MOnEAAAAJ&hl=en" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg>Google Scholar</a></li>
+        <li><a href="https://scholar.google.com/citations?user=Mm9MOnEAAAAJ&hl=en" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg>Scholar</a></li>
         <li><a href="https://github.com/S-J-HAN" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub</a></li>
         <li><a href="https://www.linkedin.com/in/jerome-han-5166511a3/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.85 1.637-1.75 3.37-1.75 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>LinkedIn</a></li>
         <li><a href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>CV</a></li>
@@ -753,38 +748,44 @@
   let held=null, liftAnims=[];
   const modified=e=>e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey;
 
-  // In-hand size and position: the card's own proportions, scaled up to nearly fill the viewport (height capped at 900px).
-  // It's never narrower than LIFT_MIN_W (about its width in a full-screen browser on a 14" MacBook, ~568px)
-  // unless the window is narrower than that plus the side margins. If that makes it taller than the window, the
-  // card sits near the top and the layer scrolls.
-  // Phones (the stack layout): the card fills the screen instead, growing out of its slot like a sheet.
+  // In-hand size and position. Width: the card's own proportions scaled up to nearly fill the window's height
+  // (capped at 900px tall), but never narrower than LIFT_MIN_W (about its width in a full-screen browser on a 14"
+  // MacBook, ~568px) unless the window is narrower than that plus the side margins. Height: the card's own shape,
+  // or taller if everything on its back needs more room. If it's taller than the window it sits near the top and
+  // the layer scrolls to show the rest.
+  // Phones (the stack layout): the screen's width, and at least the screen's height.
   const LIFT_MIN_W=568, CARD_RADIUS=12;
   const liftScroll=lift.querySelector('.lift-scroll'), liftSpacer=lift.querySelector('.lift-spacer');
+  // The back's natural height at width W, frame included (the lift has to be showing to measure it).
+  function backHeight(W){
+    flipper.style.width=`${W}px`; backInner.style.minHeight='';
+    return backInner.offsetHeight+backFace.offsetHeight-backFace.clientHeight;
+  }
   function liftTarget(card){
-    if(narrow.matches) return {W:innerWidth,H:innerHeight,g:0,left:0,top:0,full:true};
-    const r=card.getBoundingClientRect(), ratio=r.width/r.height, g=32;
-    const W=Math.min(Math.max(Math.min(innerHeight-2*g,900)*ratio,LIFT_MIN_W),innerWidth-2*g), H=W/ratio;
-    return {W,H,g,left:(innerWidth-W)/2,top:H+2*g>innerHeight?g:(innerHeight-H)/2,full:false};
+    const r=card.getBoundingClientRect(), ratio=r.width/r.height, full=narrow.matches;
+    lift.classList.toggle('full',full);                 // phones: no frame (changes the measured height)
+    if(full){ const W=innerWidth; return {W,H:Math.max(innerHeight,backHeight(W)),g:0,left:0,top:0,full}; }
+    const g=32, W=Math.min(Math.max(Math.min(innerHeight-2*g,900)*ratio,LIFT_MIN_W),innerWidth-2*g);
+    const H=Math.max(W/ratio,backHeight(W));
+    return {W,H,g,left:(innerWidth-W)/2,top:H+2*g>innerHeight?g:(innerHeight-H)/2,full};
   }
   function placeFlipper(t){
     Object.assign(flipper.style,{left:`${t.left}px`,top:`${t.top}px`,width:`${t.W}px`,height:`${t.H}px`});
+    backInner.style.minHeight=`${t.H-(backFace.offsetHeight-backFace.clientHeight)}px`;   // fill the card, frame aside
     liftSpacer.style.top=`${t.top+t.H+t.g-1}px`;                 // room under the card when the layer scrolls
-    lift.classList.toggle('full',t.full);
   }
-  // Flipper transforms that sit it exactly over the card's slot, and just lifted off it. Full screen, the flipper
-  // is a different shape from the card: it's scaled to the card's width and clipped (`clip`, for the back face)
-  // to a card-shaped window at its top, so the back's image and title show first as it grows.
+  // Flipper transforms that sit it exactly over the card's slot, and just lifted off it. The flipper can be taller
+  // than the card's shape, so it's scaled to the card's width, and only a card-shaped window at its top stands for
+  // the card: the back face is cut to height h on the way out and grows to the full height as it arrives.
   function slotPoses(card,t){
     const r=card.getBoundingClientRect(), st=liftScroll.scrollTop;   // the card's on-screen slot vs. the flipper's
-    const s=r.width/t.W, sy=t.full?s:r.height/t.H, h=r.height/s;     // h: the card's height in flipper units
-    const wy=t.full?(h-t.H)/2:0;                                     // window centre vs. flipper centre, unscaled
+    const s=r.width/t.W, h=r.height/s;                               // h: the card's height in flipper units
+    const wy=(h-t.H)/2;                                              // window centre vs. flipper centre, unscaled
     const dx=r.left+r.width/2-(t.left+t.W/2), dy=r.top+r.height/2-(t.top-st+t.H/2)-wy*s;
-    return {r,s,full:t.full,
-            slot:`translate(${dx}px,${dy}px) scale(${s},${sy}) rotateY(0deg)`,
-            raised:`translate(${dx}px,${dy-14-wy*s*.06}px) scale(${s*1.06},${sy*1.06}) rotateY(-8deg)`,
-            clip:`inset(0px 0px ${Math.max(0,t.H-h)}px 0px round ${CARD_RADIUS/s}px)`};
+    return {r,s,h,
+            slot:`translate(${dx}px,${dy}px) scale(${s},${s}) rotateY(0deg)`,
+            raised:`translate(${dx}px,${dy-14-wy*s*.06}px) scale(${s*1.06},${s*1.06}) rotateY(-8deg)`};
   }
-  const NO_CLIP='inset(0px 0px 0px 0px round 0px)';
 
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
   const filled=v=>v!=null&&String(v).trim()!=='';
@@ -803,30 +804,38 @@
     else b.addEventListener('click',e=>{ if(modified(e)) return; e.preventDefault(); goFullPage(url); });
     return b;
   }
-  // Fade the bottom of the back's content only while some of it is still out of view below.
-  const backContent=lift.querySelector('.back-content');
-  const updateFade=()=>backContent.classList.toggle('more',backContent.scrollTop+backContent.clientHeight<backContent.scrollHeight-2);
-  backContent.addEventListener('scroll',updateFade,{passive:true});
-  backContent.addEventListener('load',updateFade,true);          // images arriving change the height
-  new ResizeObserver(updateFade).observe(backContent);
+  // Back images: fetched once the page has loaded, so their sizes are known and a picked-up card is the right
+  // height from the start. One that arrives while its card is up makes the card taller (once it's settled in hand).
+  const imgSize=new Map();
+  const preloadBacks=()=>{
+    for(const d of entries) for(const [k,v] of backBlocks(d)){
+      if(k!=='image'||imgSize.has(v)) continue;
+      const im=new Image(); im.decoding='async'; im.fetchPriority='low';
+      im.onload=()=>imgSize.set(v,[im.naturalWidth,im.naturalHeight]); im.src=v; imgSize.set(v,null);
+    }
+  };
+  if(document.readyState==='complete') preloadBacks(); else addEventListener('load',preloadBacks);
+  lift.addEventListener('load',()=>{
+    const card=held; if(!card) return;
+    Promise.all(liftAnims.map(a=>a.finished)).then(()=>{ if(held===card) placeFlipper(liftTarget(card)); },()=>{});
+  },true);
   const closeButton=document.createElement('button');
   closeButton.type='button'; closeButton.className='back-close'; closeButton.setAttribute('aria-label','Put the card back');
   closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
   closeButton.addEventListener('click',()=>{ if(soundOn()) sound.press(ctx.currentTime); closeCard(); });
   function fillBack(card){
     const blocks=backBlocks(cardData.get(card));
-    // buttons at the very end go in the pinned bottom row; everything else flows in order
+    // buttons at the very end go in the bottom row; everything else flows in order
     let end=blocks.length; while(end>0&&blocks[end-1][0]==='button') end--;
     const content=lift.querySelector('.back-content'), cta=lift.querySelector('.back-cta');
     let named=false;
     content.replaceChildren(...blocks.slice(0,end).map(([k,v,o])=>sized(block(k,v),o)));
-    // pinned buttons: left-aligned ones together on the left, the rest together on the right (or centred)
+    // bottom-row buttons: left-aligned ones together on the left, the rest together on the right (or centred)
     const pinned=blocks.slice(end).map(([,v,o])=>sized(makeButton(v),o));
     // Row: put-back button, then left-aligned buttons, then the rest on the right (or centred).
     const lefts=pinned.filter(b=>b.dataset.align==='left'), rest=pinned.filter(b=>b.dataset.align!=='left');
     const gap=()=>{ const sp=el('span'); sp.style.flex='1'; return sp; };
     const centred=rest.length>0&&rest.every(b=>b.dataset.align==='center');
-    backContent.scrollTop=0; requestAnimationFrame(updateFade);
     cta.replaceChildren(closeButton,...lefts,gap(),...rest,...(centred?[gap()]:[]));
     if(named) flipper.setAttribute('aria-labelledby','lift-title'); else flipper.removeAttribute('aria-labelledby');
     flipper.setAttribute('aria-label',card.getAttribute('aria-label'));
@@ -847,7 +856,11 @@
       return e;
     }
     function block(k,v){
-      if(k==='image'){ const img=el('img','back-image'); img.alt=''; img.decoding='async'; img.src=v; return img; }
+      if(k==='image'){
+        const img=el('img','back-image'), sz=imgSize.get(v); img.alt=''; img.decoding='async';
+        if(sz){ img.width=sz[0]; img.height=sz[1]; }      // its height is known before it decodes
+        img.src=v; return img;
+      }
       if(k==='title'){
         const h=el('h2'); h.append(rich(v)); h.classList.toggle('long',plain(v).length>32);
         if(!named){ h.id='lift-title'; named=true; }
@@ -863,16 +876,16 @@
   function openCard(card){
     held=card;
     fillBack(card);
-    liftScroll.scrollTop=0;
+    lift.hidden=false; liftScroll.scrollTop=0;           // showing (nothing paints until the animation is set up) so it can be measured
     const t=liftTarget(card); placeFlipper(t);
-    const {r,s,slot,raised,clip}=slotPoses(card,t);
+    const {r,s,h,slot,raised}=slotPoses(card,t);
     // Front face: a copy of the card at its real size, scaled up to the face so it looks exact while in the slot.
     const copy=card.cloneNode(true);
     copy.removeAttribute('href'); copy.setAttribute('aria-hidden','true');
-    copy.style.cssText=`width:${r.width}px;height:${r.height}px;transform:scale(${1/s},${t.full?1/s:t.H/r.height})`;
+    copy.style.cssText=`width:${r.width}px;height:${r.height}px;transform:scale(${1/s})`;
     front.replaceChildren(copy);
     flipper.style.transform=IN_HAND;
-    lift.hidden=false; card.style.visibility='hidden';
+    card.style.visibility='hidden';
     pageWrap.inert=true; document.documentElement.style.overflow='hidden';
     const travel=t.full?'cubic-bezier(.25,1,.35,1)':'cubic-bezier(.25,1.08,.35,1)';   // no overshoot past the screen edges
     liftAnims=reduceMotion
@@ -882,17 +895,19 @@
            {offset:.2,transform:raised,easing:travel},                           // flip over while travelling to the centre
            {offset:1,transform:IN_HAND}],{duration:OPEN}),
          backdrop.animate([{opacity:0},{opacity:1}],{duration:OPEN*.6,easing:'ease-out'})];
-    if(t.full&&!reduceMotion)                                // ...and the card-shaped window opens out to the whole screen
-      liftAnims.push(backFace.animate([{offset:0,clipPath:clip},{offset:.2,clipPath:clip,easing:travel},{offset:1,clipPath:NO_CLIP}],{duration:OPEN}));
+    if(!reduceMotion){                                       // ...while the card-shaped back grows to its full height
+      const cut={height:`${h}px`,borderRadius:`${CARD_RADIUS/s}px`}, whole={height:`${t.H}px`,borderRadius:getComputedStyle(backFace).borderTopLeftRadius};
+      liftAnims.push(backFace.animate([{offset:0,...cut},{offset:.2,...cut,easing:travel},{offset:1,...whole}],{duration:OPEN}));
+    }
     if(soundOn()) sound.pickUp(ctx.currentTime,panOf(r,grid.getBoundingClientRect()));
     flipper.focus({preventScroll:true});   // closes with Esc or a click on the backdrop
   }
 
   function closeCard(){
     if(!held) return;
-    const card=held, {r,slot,raised,clip,full}=slotPoses(card,liftTarget(card));
-    held=null;
     liftAnims.forEach(a=>a.cancel());
+    const card=held, t=liftTarget(card), {r,s,h,slot,raised}=slotPoses(card,t);
+    held=null;
     liftAnims=reduceMotion
       ? [flipper.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'}),backdrop.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'})]
       : [flipper.animate([
@@ -900,9 +915,10 @@
            {offset:.82,transform:raised,easing:'cubic-bezier(.3,0,.4,1)'},      // flipped back, hovering over the slot
            {offset:1,transform:slot}],{duration:CLOSE,fill:'forwards'}),         // set down
          backdrop.animate([{opacity:1},{opacity:0}],{duration:CLOSE,easing:'ease-in',fill:'forwards'})];
-    if(full&&!reduceMotion)
-      liftAnims.push(backFace.animate([{offset:0,clipPath:NO_CLIP,easing:'cubic-bezier(.45,0,.2,1)'},{offset:.82,clipPath:clip},{offset:1,clipPath:clip}],
-                                      {duration:CLOSE,fill:'forwards'}));
+    if(!reduceMotion){
+      const cut={height:`${h}px`,borderRadius:`${CARD_RADIUS/s}px`}, whole={height:`${t.H}px`,borderRadius:getComputedStyle(backFace).borderTopLeftRadius};
+      liftAnims.push(backFace.animate([{offset:0,...whole,easing:'cubic-bezier(.45,0,.2,1)'},{offset:.82,...cut},{offset:1,...cut}],{duration:CLOSE,fill:'forwards'}));
+    }
     if(soundOn()) sound.putDown(ctx.currentTime+.03,panOf(r,grid.getBoundingClientRect()));
     Promise.all(liftAnims.map(a=>a.finished)).then(()=>resetLift(card),()=>{});
   }
@@ -962,8 +978,13 @@
   const FLICK_EASE='cubic-bezier(.25,.6,.3,1)', LAND_EASE=springEase(.7,10,'cubic-bezier(.2,1.2,.4,1)');
   const TOP=at(0,0,0);
   const cardW=()=>visible()[0]?.offsetWidth||300;
-  const offX=()=>-(innerWidth/2+cardW()/2+40);                     // far enough left to be fully off screen
-  const OFF=()=>at(offX(),30,-16);
+  // Off the left edge, tilted OFF_TILT. Far enough that even the tilted card's outermost corner is clear of the screen.
+  const OFF_TILT=-16;
+  const offX=()=>{
+    const c=visible()[0], w=c?.offsetWidth||300, h=c?.offsetHeight||420, a=Math.abs(OFF_TILT)*Math.PI/180;
+    return -(innerWidth/2+w/2*Math.cos(a)+h/2*Math.sin(a)+24);
+  };
+  const OFF=()=>at(offX(),30,OFF_TILT);
   const UNDER=c=>at(0,0,tilt(c));
   const restOf=(c,list,i)=>{const k=list.indexOf(c)-i;return k<0?OFF():k===0?TOP:UNDER(c);};
   // Put every shown card at its resting pose for top card `i` (no animation). Cards flicked away are hidden.
@@ -1039,11 +1060,12 @@
     if(soundOn()){ const t0=ctx.currentTime; sound.slap(t0+SLAP/1000,0); tick(t0+(up+120)/1000,0,.3); }
   }
 
-  // Filter change. Cards on the stack that don't belong to the new filter slide off to the left one after another,
-  // from the top down, as if flicked. Then every card of the new set that isn't on the stack (flicked away earlier,
-  // or not shown before) slides back on from the left, deepest first, so the new first card lands on top last.
-  // Cards keep their layer (their place in the whole deck) throughout, so each one tucks in at its own depth.
-  const OUT_GAP=45, OUT=300, IN_GAP=55, IN=340;
+  // Filter change, kept light: at most MOVE cards fly each way, a beat apart. The top few cards on the stack that
+  // don't belong to the new filter slide off to the left, as if flicked (any deeper ones fade out under them). Then
+  // the top few cards of the new set that aren't on the stack (flicked away earlier, or not shown before) slide back
+  // on from the left, the new first card landing last; the rest fade in underneath as they land. Cards keep their
+  // layer (their place in the whole deck) throughout, so each one tucks in at its own depth.
+  const OUT=300, IN=340, MOVE=3, MOVE_GAP=60, QUIET=140;
   function stackRefilter(f){
     const before=visible(), after=cards.filter(c=>matches(c,f));
     const pose=new Map(before.map(c=>[c,getComputedStyle(c).transform]));   // where each card is right now
@@ -1052,31 +1074,39 @@
       cards.forEach(c=>c.hidden=!matches(c,f)); stack.index=0; stackApply(); stackBuildDots(); return;
     }
     const onStack=before.slice(stack.index), oldTop=onStack[0], T=after[0];
-    const leaving=onStack.filter(c=>!after.includes(c));                 // top first
-    const arriving=after.filter(c=>!onStack.includes(c)).reverse();      // deepest first
+    const leaving=onStack.filter(c=>!after.includes(c));
+    const arriving=after.filter(c=>!onStack.includes(c));
     const ghost=new Map(leaving.map(c=>{ const g=stackGhost(c); g.style.transform=pose.get(c); return [c,g]; }));
     cards.forEach(c=>c.hidden=!matches(c,f));
     stack.index=0; stackApply(after,0); stackBuildDots();
     const t0=soundOn()?ctx.currentTime:0, ghostAnims=[];
     // out to the left
     leaving.forEach((c,j)=>{
-      const d=j*OUT_GAP;
-      ghostAnims.push(ghost.get(c).animate([{transform:pose.get(c)},{transform:OFF()}],{duration:OUT,delay:d,easing:FLICK_EASE,fill:'both'}));
+      const g=ghost.get(c);
+      if(j>=MOVE){ ghostAnims.push(g.animate([{opacity:1},{opacity:0}],{duration:QUIET,fill:'both'})); return; }
+      const d=j*MOVE_GAP;
+      ghostAnims.push(g.animate([{transform:pose.get(c)},{transform:OFF()}],{duration:OUT,delay:d,easing:FLICK_EASE,fill:'both'}));
       if(t0) sound.flick(t0+d/1000);
     });
-    const back=leaving.length?(leaving.length-1)*OUT_GAP+200:0;          // returns start as the last one clears
+    const flown=Math.min(leaving.length,MOVE);
+    const back=flown?(flown-1)*MOVE_GAP+200:0;                           // returns start as the last flown card clears
     // cards that stay: they settle where they belong; a new top that was already on the stack straightens up
-    // once the cards above it have gone, and the old top lies down as the returning cards come in over it
+    // as the cards above it go, and the old top lies down as the returning cards come in over it
     onStack.filter(c=>after.includes(c)).forEach(c=>{
-      const above=leaving.filter(x=>cards.indexOf(x)<cards.indexOf(c)).length;
-      const d=c===T?(above?(above-1)*OUT_GAP+80:0):c===oldTop?back:0;
+      const above=Math.min(MOVE,leaving.filter(x=>cards.indexOf(x)<cards.indexOf(c)).length);
+      const d=c===T?(above?(above-1)*MOVE_GAP+80:0):c===oldTop?back:0;
       glide(c,pose.get(c),c.style.transform,{duration:c===T?OUT:260,delay:d,easing:c===T?LAND_EASE:'ease-out'});
     });
     // back on from the left
-    arriving.forEach((c,j)=>{
-      const d=back+j*IN_GAP;
+    const flying=arriving.slice(0,MOVE).reverse();                      // deepest of them first, the new top last
+    flying.forEach((c,j)=>{
+      const d=back+j*MOVE_GAP;
       glide(c,OFF(),c.style.transform,{duration:IN,delay:d,easing:LAND_EASE});
       if(t0) sound.pullIn(t0+d/1000,t0+(d+IN*.7)/1000);
+    });
+    arriving.slice(MOVE).forEach(c=>{
+      const a=c.animate([{opacity:0},{opacity:1}],{duration:QUIET+60,delay:back+IN*.4,fill:'backwards'});
+      stack.anims.push(a); a.finished.then(()=>{ stack.anims=stack.anims.filter(x=>x!==a); },()=>{});
     });
     if(t0&&!leaving.length&&!arriving.length) tick(t0+.02,0,.25);
     running=[...stack.anims,...ghostAnims];                              // no swiping until it's done
@@ -1085,7 +1115,8 @@
   function stackGhost(c){
     const g=c.cloneNode(true);
     g.removeAttribute('href'); g.setAttribute('aria-hidden','true'); g.tabIndex=-1;
-    Object.assign(g.style,{position:'absolute',margin:'0',pointerEvents:'none',left:`${c.offsetLeft}px`,top:`${c.offsetTop}px`,
+    // gridArea auto: otherwise the copy (still a .card) is placed inside the stack's grid cell, not the grid
+    Object.assign(g.style,{position:'absolute',margin:'0',gridArea:'auto',pointerEvents:'none',left:`${c.offsetLeft}px`,top:`${c.offsetTop}px`,
       width:`${c.offsetWidth}px`,height:`${c.offsetHeight}px`,transform:c.style.transform,zIndex:c.style.zIndex});
     grid.append(g); ghosts.push(g);
     return g;
@@ -1102,7 +1133,7 @@
       else top.style.transform=at(dx*.25,0,dx*.25/W*6);           // last card: only gives a little
     }else if(dx>0){
       if(prev){ const p=Math.min(1,dx/(innerWidth*.55)); prev.style.visibility='';
-                prev.style.transform=at(offX()*(1-p),30*(1-p),-16*(1-p)); top.style.transform=at(0,0,tilt(top)*p); }
+                prev.style.transform=at(offX()*(1-p),30*(1-p),OFF_TILT*(1-p)); top.style.transform=at(0,0,tilt(top)*p); }
       else top.style.transform=at(dx*.25,0,dx*.25/W*6);           // first card: only gives a little
     }
   }
