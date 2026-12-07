@@ -1,92 +1,112 @@
 [
   {
-    "title": "Language models use both proactive and retroactive mechanisms to make compositional inferences",
     "tag": "research",
     "image": "images/compositional-inferences.jpg",
-    "href": "",
-    "summary": "",
-    "facts": { "Year": "", "Venue": "" },
-    "links": [{ "label": "Paper", "url": "" }]
+    "back": [
+      { "image": "images/proactivity-fig1.jpg" },
+      { "align": "left", "lineSpacing": 1, "size": 25, "text": "**Language models use both proactive\nand retroactive mechanisms to make\ncompositional inferences**" },
+      { "lineSpacing": 1.5, "text": "*Han\\*, Zur\\*, Icard, & McClelland\nPreprint, 2026*" },
+      { "lineSpacing": 1.5, "text": "One of the most powerful features of modern language models (LMs) is their ability to generalize about novel in-context information. A fundamental component of this ability is compositional inference: the capacity to combine multiple new relations such as 'Tom's father is Steve' and 'Jim's father is Tom' in order to arrive at an unstated inference such as 'Jim's grandfather is Steve'. In this work, we study how LMs make these kinds of inferences. Using a variety of causal interventions on Llama 3.1 405B Instruct, we first demonstrate that 405B Instruct uses two functionally independent mechanisms to do so: a proactive mechanism that makes generalizations as soon as information is available in-context, and a retroactive mechanism that reasons about what is in-context only when it is necessary for predicting the immediate next token. We then consider why 405B Instruct uses two different mechanisms to make compositional inferences. We find that 405B Instruct uses contextual information to choose when to use the proactive mechanism, and that the proactive mechanism enables it to make deeper inferences than what the retroactive mechanism supports on its own." },
+      { "button": { "label": "Read the paper", "url": "https://openreview.net/pdf?id=7snyG2MgiV" } }
+    ]
   },
   {
-    "title": "JeromeBench",
     "tag": "fun",
     "image": "images/jeromebench.gif",
-    "href": "../jeromebench/",
-    "summary": "Twelve frontier models from Anthropic, OpenAI and Meta each try to sculpt my head in 3D. The results sit side by side in a grid you can spin and compare.",
-    "facts": { "Models": "12", "Labs": "3", "Built with": "three.js" },
-    "links": []
+    "back": [
+      { "image": "images/jeromebench-back.jpg" },
+      { "title": "JeromeBench" },
+      { "subtitle": "" },
+      { "text": "Twelve frontier models from Anthropic, OpenAI and Meta each try to sculpt my head in 3D. The results sit side by side in a grid you can spin and compare." },
+      { "button": { "label": "Open JeromeBench", "url": "../jeromebench/" } }
+    ]
   },
   {
-    "title": "CORE",
     "tag": "research",
     "image": "images/core.jpg",
-    "href": "",
-    "summary": "",
-    "facts": { "Year": "", "Venue": "" },
-    "links": [{ "label": "Paper", "url": "" }]
+    "back": [
+      { "image": "images/core-fig1.jpg" },
+      { "align": "left", "lineSpacing": 1, "size": 25, "text": "**CORE: Contrastive reflection enables rapid improvements in reasoning**" },
+      { "lineSpacing": 1.5, "text": "*Nasvytis\\*, Han\\*, Prystawski, Grant, Fan, & Goodman*\n*Preprint, 2026*" },
+      { "lineSpacing": 1.5, "text": "Language models can use verifiable rewards to improve at a wide variety of reasoning tasks. However, both parametric (e.g. RLVR) and non-parametric (e.g. prompt optimization) approaches to doing so typically require hundreds of training samples and thousands of model rollouts, making them expensive in the best case and intractable in the worst. To address this challenge, we introduce Contrastive Reflection (CORE), a non-parametric learning algorithm that compares past reasoning traces to generate insights: short natural-language descriptions of reasoning strategies and constraints that capture differences between successful and unsuccessful problem attempts. Across four reasoning tasks, we demonstrate that CORE enables more rapid improvement than both parametric (GRPO) and non- parametric (GEPA, episodic RAG, and MemRL) methods in a low-budget regime, while using fewer rollouts. Under fixed rollout budgets with as few as five training samples, CORE achieves the highest mean accuracy in 9 of 12 task–data regimes (8 of 12 against GEPA with Qwen 3.5 9B). Finally, we highlight how CORE is substantially more context-efficient than non-parametric baselines, requiring fewer prompt tokens while storing learned knowledge as human-interpretable natural- language insights. Our results therefore suggest that distilling contrasts between successful and unsuccessful reasoning traces into abstract and useful insights can provide a more efficient and interpretable route to model self-improvement than weight updates, prompt optimization, or direct reuse of stored reasoning traces." },
+      { "button": { "label": "Read the paper", "url": "https://arxiv.org/abs/2605.28742" } }
+    ]
   },
   {
-    "title": "Second language input density can induce age of acquisition effects in language models",
     "tag": "research",
     "image": "images/l2-age-of-acquisition.jpg",
-    "href": "",
-    "summary": "",
-    "facts": { "Year": "2026", "Venue": "EMNLP" },
-    "links": [{ "label": "Paper", "url": "" }]
+    "back": [
+      { "image": "images/l2-fig1.jpg" },
+      { "align": "left", "lineSpacing": 1, "size": 25, "text": "**Second language input density can\ninduce age of acquisition effects in\nlanguage models**" },
+      { "lineSpacing": 1.5, "text": "*Han & McClelland\nEMNLP, 2026*" },
+      { "lineSpacing": 1.5, "text": "People who learn a second language early in life are more likely to achieve high levels of grammatical proficiency than those who learn a second language later. Researchers have begun to use language models in an effort to address explanations for this age of acquisition (AOA) effect. We argue that work to date has not considered an important factor that may be relevant to AOA: younger learners may experience a greater density of exposure to a second language than older learners. While earlier work neglecting this density factor in LMs failed to find an AOA effect, we demonstrate empirically and theoretically that language models that receive second language input at lower densities learn to make second language grammatical judgments more slowly and also plateau at lower levels of ability. Crucially, this remains true even in the long run when cumulative second language input is held constant. Our findings highlight the possibility that second language AOA effects in humans as well as models might reflect differences in exposure density that covary with age. This accountstands in contrast to classic accounts of second language AOA effects that emphasize the roles of maturation and entrenchment, and adds an important dimension to the effort to use language models to interrogate this effect." },
+      { "button": { "label": "Read the paper", "url": "https://aclanthology.org/2026.emnlp-main.2590/" } }
+    ]
   },
   {
-    "title": "tinywords.io",
     "tag": "fun",
     "image": "images/tinywords.gif",
-    "href": "https://tinywords.io",
-    "summary": "",
-    "facts": { "Year": "", "Built with": "" },
-    "links": []
+    "back": [
+      { "image": "" },
+      { "title": "tinywords.io" },
+      { "subtitle": "" },
+      { "text": "" },
+      { "button": { "label": "Play tinywords ↗", "url": "https://tinywords.io" } }
+    ]
   },
   {
-    "title": "Addressing divergent representations from causal interventions on neural networks",
     "tag": "research",
     "image": "images/divergent-representations.jpg",
-    "href": "",
-    "summary": "",
-    "facts": { "Year": "2026", "Venue": "ICLR" },
-    "links": [{ "label": "Paper", "url": "" }]
+    "back": [
+      { "image": "images/divergence-fig1.jpg" },
+      { "align": "left", "lineSpacing": 1, "size": 25, "text": "**Addressing divergent representations from causal interventions on neural networks**" },
+      { "lineSpacing": 1.5, "text": "*Grant\\*, Han, Tartaglini, & Potts\nICLR, 2026 (Oral)*" },
+      { "lineSpacing": 1.5, "text": "A common approach to mechanistic interpretability is to causally manipulate model representations via targeted interventions in order to understand what those representations encode. Here we ask whether such interventions create out-of-distribution (divergent) representations, and whether this raises concerns about how faithful their resulting explanations are to the target model in its natural state. First, we demonstrate theoretically and empirically that common causal intervention techniques often do shift internal representations away from the natural distribution of the target model. Then, we provide a theoretical analysis of two cases of such divergences: 'harmless' divergences that occur in the behavioral null-space of the layer (s) of interest, and 'pernicious' divergences that activate hidden network pathways and cause dormant behavioral changes. Finally, in an effort to mitigate the pernicious cases, we apply and modify the Counterfactual Latent (CL) loss from Grant (2025) allowing representations from causal interventions to remain closer to the natural distribution, reducing the likelihood of harmful divergences while preserving the interpretive power of the interventions. Together, these results highlight a path towards more reliable interpretability methods." },
+      { "button": { "label": "Read the paper", "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/133e588e1429f9f1e25b215da145580e-Abstract-Conference.html" } }
+    ]
   },
   {
-    "title": "Humans learn proactively in ways that language models don't",
     "tag": "research",
     "image": "images/proactive-learning.jpg",
-    "href": "",
-    "summary": "",
-    "facts": { "Year": "2025", "Venue": "CogSci" },
-    "links": [{ "label": "Paper", "url": "" }]
+    "back": [
+      { "image": "" },
+      { "title": "Humans learn proactively in ways that language models don't" },
+      { "subtitle": "CogSci 2025" },
+      { "text": "" },
+      { "button": { "label": "Read the paper", "url": "" } }
+    ]
   },
   {
-    "title": "tinytactics.io",
     "tag": "fun",
     "image": "images/tinytactics.gif",
-    "href": "https://tinytactics.io",
-    "summary": "",
-    "facts": { "Year": "", "Built with": "" },
-    "links": []
+    "back": [
+      { "image": "" },
+      { "title": "tinytactics.io" },
+      { "subtitle": "" },
+      { "text": "" },
+      { "button": { "label": "Play tinytactics ↗", "url": "https://tinytactics.io" } }
+    ]
   },
   {
-    "title": "Inductive reasoning in humans and large language models",
     "tag": "research",
     "image": "images/inductive-reasoning.jpg",
-    "href": "",
-    "summary": "",
-    "facts": { "Year": "2024", "Venue": "Cognitive Systems Research" },
-    "links": [{ "label": "Paper", "url": "" }]
+    "back": [
+      { "image": "" },
+      { "title": "Inductive reasoning in humans and large language models" },
+      { "subtitle": "Cognitive Systems Research 2024" },
+      { "text": "" },
+      { "button": { "label": "Read the paper", "url": "" } }
+    ]
   },
   {
-    "title": "Simplification is not dominant in the evolution of Chinese characters",
     "tag": "research",
     "image": "images/chinese-characters.jpg",
-    "href": "",
-    "summary": "",
-    "facts": { "Year": "2022", "Venue": "Open Mind" },
-    "links": [{ "label": "Paper", "url": "" }]
+    "back": [
+      { "image": "" },
+      { "title": "Simplification is not dominant in the evolution of Chinese characters" },
+      { "subtitle": "Open Mind 2022" },
+      { "text": "" },
+      { "button": { "label": "Read the paper", "url": "" } }
+    ]
   }
 ]

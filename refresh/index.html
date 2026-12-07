@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jerome Han</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,600;0,800;1,600;1,800&family=Inter:ital,wght@0,400;0,600;1,400;1,600&display=swap">
 <style>
   :root{color-scheme:light; --fg:#1d2430; --muted:#6b7482; --line:#e3e6ea; --ph:#eef0f3; --ph-stripe:#e4e7eb; --radius:6px}
   /* Type: Inter Tight semibold for the name and card titles, Inter for everything else */
@@ -43,31 +43,29 @@
   .grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px}
   /* Each card is a playing-card-shaped image; its title, summary and links are on the back (see "Card pick-up") */
   .card{display:flex;flex-direction:column;aspect-ratio:5/7;text-decoration:none;background:#fff;border-radius:12px;overflow:hidden;
-        box-shadow:0 1px 3px rgba(29,36,48,.08),0 6px 18px rgba(29,36,48,.08);   /* no border, soft shadow */outline-offset:3px;
+        box-shadow:0 1px 3px rgba(29,36,48,.11),0 8px 22px rgba(29,36,48,.12);   /* no border, soft shadow */outline-offset:3px;
         transition:transform .25s ease,box-shadow .25s ease}
-  .card:hover,.card:focus-visible{transform:translateY(-1.5px);box-shadow:0 2px 6px rgba(29,36,48,.08),0 12px 28px rgba(29,36,48,.12)}
+  .card:hover,.card:focus-visible{transform:translateY(-1.5px);box-shadow:0 2px 6px rgba(29,36,48,.11),0 14px 32px rgba(29,36,48,.16)}
   .art{flex:1}
-  .art img,.back-media img{width:100%;height:100%;object-fit:cover;display:block}
+  .art img{width:100%;height:100%;object-fit:cover;display:block}
   .card[hidden]{display:none}
   .grid-error{grid-column:1/-1;margin:0;color:var(--muted)}
   /* Cards stay hidden until the opening deal animation starts (class is added and removed by the script) */
   .predeal .card{opacity:0}
-  /* Category pill on the back of a card */
-  .tag{font-family:var(--tfont);align-self:flex-start;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.4}
-  .tag-research{background:#e8eefc;color:#2747a8}
-  .tag-fun{background:#fdece3;color:#a8441a}
 
   /* Filter bar above the grid: segmented control */
   .filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 20px}
   .filter-row h2{margin:0;font:var(--hweight) 22px/1.1 var(--hfont);letter-spacing:-.02em}
-  .filters{position:relative;display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#f1f3f5}
-  .filters button{position:relative;font:600 13px/1 var(--bfont);color:var(--muted);background:none;border:0;border-radius:999px;padding:8px 14px;cursor:pointer;
+  /* Colours: --track (bar), --pill (selected pill), --pill-on (its label), --pill-off (other labels) */
+  .filters{position:relative;display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--track,#f1f3f5)}
+  .filters button{position:relative;font:600 13px/1 var(--bfont);color:var(--pill-off,var(--muted));background:none;border:0;border-radius:999px;padding:8px 14px;cursor:pointer;
                   transition:color .15s ease}
   .filters button:hover{color:var(--fg)}
-  .filters button[aria-pressed="true"]{color:var(--fg)}
-  /* White pill behind the pressed button. The script sizes and places it; it springs to a new button with a
+  .filters button[aria-pressed="true"]{color:var(--pill-on,#fff)}
+  /* Orange pill behind the pressed button. The script sizes and places it; it springs to a new button with a
      slight overshoot (--pill-ease is a spring curve the script writes). */
-  .filter-pill{position:absolute;top:3px;bottom:3px;left:0;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(29,36,48,.12);
+  .filter-pill{position:absolute;top:3px;bottom:3px;left:0;border-radius:999px;background:var(--pill,#ec6a1e);
+               box-shadow:var(--pill-shadow,none);
                transition:transform .34s var(--pill-ease,cubic-bezier(.25,1.25,.5,1)),width .34s var(--pill-ease,cubic-bezier(.25,1.25,.5,1))}
   @media (prefers-reduced-motion:reduce){ .filter-pill{transition:none} }
 
@@ -81,26 +79,42 @@
   .front .card{position:absolute;left:0;top:0;margin:0;transform-origin:0 0;transition:none;pointer-events:none}
   .back{transform:rotateY(180deg);background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;container-type:inline-size;
         box-shadow:0 30px 80px rgba(18,22,30,.28),0 4px 12px rgba(18,22,30,.08)}
-  /* The back has the same proportions as the card: preview on top taking the spare height, text below */
-  .back-inner{position:absolute;inset:0;display:flex;flex-direction:column;overflow:auto}
-  .back-media{flex:1 0 34%;border-bottom:1px solid var(--line)}
-  .back-text{flex:none;display:flex;flex-direction:column;gap:12px;padding:clamp(18px,6cqi,34px)}
-  .back-text h2{margin:0;font:var(--hweight) clamp(26px,8cqi,44px)/1.05 var(--hfont);letter-spacing:var(--htrack)}
-  .back-text h2.long{font-size:clamp(20px,5.4cqi,30px);line-height:1.12;letter-spacing:-.025em}   /* paper titles */
-  .back-body p{margin:0 0 12px;max-width:60ch}
-  .back-body dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin:6px 0 0;padding-top:14px;border-top:1px solid var(--line)}
-  .back-body dt{font-size:13px;color:var(--muted)}
-  .back-body dd{margin:2px 0 0;font-weight:600}
-  .back-actions{display:flex;flex-wrap:wrap;gap:10px;padding-top:4px}
-  .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:#fff;
-       color:var(--fg);font:600 15px/1 var(--bfont);text-decoration:none;cursor:pointer}
-  .btn:hover{border-color:#cfd4da}
-  .btn.primary{background:var(--fg);border-color:var(--fg);color:#fff}
-  .btn.primary:hover{background:#333b48}
-  .btn[aria-disabled="true"]{opacity:.45;cursor:default}
-  .lift-close{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.92);
-              color:var(--fg);font:400 24px/1 var(--bfont);cursor:pointer;box-shadow:0 1px 3px rgba(18,22,30,.15)}
-  .lift-close:hover{background:#fff}
+  /* Back of the card (filled from each card's "back" in cards.json): image, title, subtitle and text scroll if
+     they run long; the button stays pinned to the bottom. */
+  .back-inner{position:absolute;inset:0;display:flex;flex-direction:column;--pad:clamp(18px,6cqi,32px)}
+  .back-content{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:var(--pad) var(--pad) 8px}
+  /* full width; very tall images are cropped to a band (about half the card) so the text stays in view */
+  .back-image{display:block;flex:none;width:100%;height:auto;max-height:64cqi;object-fit:cover;border-radius:12px;margin-bottom:6px}
+  .back-content h2{margin:0;font:var(--hweight) clamp(26px,8cqi,44px)/1.05 var(--hfont);letter-spacing:var(--htrack)}
+  .back-content h2.long{font-size:clamp(20px,5.4cqi,30px);line-height:1.12;letter-spacing:-.025em}   /* paper titles */
+  .back-subtitle{margin:-4px 0 0;font-size:clamp(15px,4.2cqi,18px);line-height:1.35;color:var(--fg)}
+  .back-body{text-align:justify;hyphens:auto;-webkit-hyphens:auto}   /* hyphens keep justified gaps even */
+  .back-body p{margin:0 0 12px}
+  .back-body p:last-child{margin-bottom:0}
+  .back-content strong{font-weight:600}
+  .back-content h2 strong{font-weight:800}
+  .back-row{display:flex;justify-content:flex-end}   /* a button in the middle of the back */
+  /* {"space": n}: n units of extra whitespace, 16px each (it cancels one of the 12px gaps around it) */
+  .back-space{flex:none;height:calc(var(--n,1)*16px);margin-top:-12px}
+  /* No visible scrollbar on the back; it still scrolls by wheel, trackpad, touch and keyboard, and the fade below shows there's more */
+  .back-content{scrollbar-width:none}
+  .back-content::-webkit-scrollbar{display:none}
+  /* While there's more to scroll, the content fades out at the bottom edge instead of cutting off */
+  .back-content.more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 96px),transparent);
+                     mask-image:linear-gradient(to bottom,#000 calc(100% - 96px),transparent)}
+  .back-cta{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padding:12px var(--pad) var(--pad)}
+  .back-button{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 26px;border-radius:999px;
+               background:#ec6a1e;color:#fff;font:600 17px/1.2 var(--bfont);text-align:center;text-decoration:none;cursor:pointer;
+               transition:background-color .15s ease}
+  .back-button:hover{background:#d95c13}
+  .back-button:focus-visible{outline:2px solid #ec6a1e;outline-offset:3px}
+  /* Round grey button, bottom left: puts the card back (a curved "return" arrow rather than an x) */
+  .back-close{flex:none;display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;padding:0;border:0;border-radius:50%;
+              background:#eef0f3;color:#4a5260;cursor:pointer;transition:background-color .15s ease,color .15s ease}
+  .back-close:hover{background:#e2e5ea;color:var(--fg)}
+  .back-close:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+  .back-close svg{width:22px;height:22px}
+  .back-button[aria-disabled="true"]{background:#f6c7a8;cursor:default}
 
   @media (max-width:640px){
     .wrap{padding:32px 16px 56px}
@@ -150,18 +164,12 @@
 <!-- Picked-up card (see "Card pick-up" in the script) -->
 <div class="lift" hidden>
   <div class="lift-backdrop"></div>
-  <div class="flipper" role="dialog" aria-modal="true" aria-labelledby="lift-title">
+  <div class="flipper" role="dialog" aria-modal="true" aria-labelledby="lift-title" tabindex="-1">
     <div class="face front" aria-hidden="true"></div>
     <div class="face back">
       <div class="back-inner">
-        <div class="back-media ph"></div>
-        <div class="back-text">
-          <span class="tag lift-tag"></span>
-          <h2 id="lift-title"></h2>
-          <div class="back-body"></div>
-          <div class="back-actions"></div>
-        </div>
-        <button class="lift-close" aria-label="Close">×</button>
+        <div class="back-content"></div>
+        <div class="back-cta"></div>
       </div>
     </div>
   </div>
@@ -250,6 +258,15 @@
     src.connect(flt); flt.connect(g); send(g,t,dur,pan,pan1);
     src.start(t,Math.random()*1.5,dur+.05);
   }
+  // A pitched blip: an oscillator with a pitch glide and a fast decay.
+  function tone({t,dur,type='sine',f0,f1=f0,gain=.2,attack=.002,pan=0}){
+    t=Math.max(t,ctx.currentTime);
+    const o=ctx.createOscillator(); o.type=type;
+    o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    const g=ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(gain,t+attack);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g); send(g,t,dur,pan); o.start(t); o.stop(t+dur+.05);
+  }
   // Card edge: a 4ms bright click plus a short papery body.
   function tick(t,pan=0,level=1){
     burst({t,dur:.004,type:'highpass',f0:rand(5000,7000),q:.7,gain:.4*level,attack:.0003,pan});
@@ -310,6 +327,16 @@
       burst({t:t+.47,dur:.09,f0:1800,f1:1100,q:.7,gain:.1,attack:.03,pan});
       pat(t+.56,pan,.3);
     },
+    // Filter pill ("Tock and glide"): a small wooden knock where it leaves, pitched up a step for each filter
+    // to the right, then a faint air trail following the pill to its new place (rising rightward, falling leftward).
+    // from/to: button indexes (0 All, 1 Research, 2 Fun).
+    pill(t,from,to){
+      const pans=[-.3,0,.3], p0=pans[from]??0, p1=pans[to]??0, f=[460,520,590][to]??520, right=to>from;
+      tone({t,dur:.09,f0:f*1.15,f1:f*.92,gain:.24,attack:.0015,pan:p0});
+      tone({t,dur:.04,type:'triangle',f0:f*2.7,f1:f*2.4,gain:.04,attack:.001,pan:p0});
+      burst({t,dur:.006,type:'highpass',f0:4000,q:.7,gain:.1,attack:.0004,pan:p0});
+      burst({t:t+.02,dur:.16,f0:right?1900:2900,f1:right?2900:1900,q:.7,gain:.05,attack:.072,pan:p0,pan1:p1});
+    },
     // Card surface growing to fill the screen before the full page loads.
     expand(t){ swish({t,len:.3,f0:1800,f1:900,gain:.14,attack:.12,hold:.05,air:.05,pan:0,pan1:0}); },
   };
@@ -321,18 +348,75 @@
 
   // ---------- Cards ----------
   // One entry per card in cards.json, in grid order:
-  //   title    shown on the back (and read out by screen readers)
   //   tag      "research" or "fun" (the filter bar)
   //   image    the front of the card, a path relative to this page (images/<name>.jpg, or .gif to animate;
   //            5:7); a missing file or "" shows the striped placeholder
-  //   href     what the back's main button opens: a path on this site (grows into the full page),
-  //            an https:// address (opens in a new tab), or "" ("Full page coming soon")
-  //   summary  text on the back; a list of strings for several paragraphs
-  //   facts    label/value pairs listed under the summary
-  //   links    extra buttons on the back, e.g. [{"label":"Paper","url":"..."}]
-  // Empty values ("") are left off the card, so placeholders can stay in the file until they're filled in.
+  //   back     what's on the back when the card is flipped: a list of blocks, shown top to bottom in the
+  //            order given. Each block has one key, and any block can be used more than once:
+  //     {"image": "images/x.jpg"}   a picture the card's width minus its side padding (any proportions)
+  //     {"title": "..."}            big heading (the first one is also the card's name for screen readers)
+  //     {"subtitle": "..."}         smaller grey line, e.g. "EMNLP 2026" or "Han & McClelland"
+  //     {"text": "..."}             main text; a list of strings for several paragraphs
+  //     {"button": {"label": "Read the paper", "url": "..."}}
+  //                                 big orange button on the right. Buttons at the end of the list sit
+  //                                 pinned to the bottom of the card. url: a page on this site (e.g.
+  //                                 "../jeromebench/"; the card grows into it) or an https:// address (opens
+  //                                 in a new tab). With a label but no url yet, the button shows faded.
+  //     {"space": 1}                extra vertical whitespace, in units of 16px (2 = 32px, 0.5 = 8px)
+  //            In any text: **bold**, *italic*, ***bold italic*** (\\* in the file for a literal asterisk).
+  //            Any block with text (title, subtitle, text, button) can also take
+  //              "size"   a font size in px
+  //              "align"  "left", "right", "center" or "justify" (text is justified by default,
+  //                       everything else left aligned; buttons default to the right)
+  //              "lineSpacing"  line height as a multiple of the font size (text default 1.55,
+  //                       titles about 1.05)
+  //            e.g. {"title": "...", "size": 32, "align": "center", "lineSpacing": 1.2}
+  //            A line break inside any text: \n, e.g. "First line\nSecond line". (A new paragraph,
+  //            with a gap, is a separate string in a text list.)
+  //            Blocks with an empty value ("") are skipped; a card with no back flips over to plain white.
   const grid=document.querySelector('.grid');
   const cardData=new Map();   // card element -> its entry in cards.json
+  // A card's back as [key, value] pairs in order, leaving out empty and unknown blocks.
+  const BACK_KEYS=['image','title','subtitle','text','button','space'];
+  const hasValue=v=>Array.isArray(v)?v.some(hasValue):v&&typeof v==='object'?hasValue(v.label)||hasValue(v.url):v!=null&&String(v).trim()!=='';
+  // **bold**, *italic* and ***both*** inside any text; \* for a literal asterisk. A marker with no
+  // closing partner is shown as typed. Builds DOM nodes, so the text is never read as HTML.
+  function rich(str){
+    const frag=document.createDocumentFragment(), parts=String(str).split(/(\\\*|\*\*|\*)/).filter(p=>p!=='');
+    const mark=p=>p==='**'||p==='*';
+    // like Markdown: a marker opens only before a non-space and closes only after one
+    const canOpen=i=>i+1<parts.length&&/^\S/.test(parts[i+1]);
+    const canClose=i=>i>0&&/\S$/.test(parts[i-1]);
+    let bold=false, ital=false;
+    const add=t=>{   // "\n" in the text is a line break
+      t.split('\n').forEach((line,k)=>{
+        if(k) frag.append(document.createElement('br'));
+        if(!line) return;
+        let n=document.createTextNode(line);
+        if(ital){ const e=document.createElement('em'); e.append(n); n=e; }
+        if(bold){ const e=document.createElement('strong'); e.append(n); n=e; }
+        frag.append(n);
+      }); };
+    parts.forEach((p,i)=>{
+      if(p==='\\*') return add('*');
+      if(!mark(p)) return add(p);
+      const open=p==='**'?bold:ital;
+      const closes=open&&canClose(i);
+      const opens=!open&&canOpen(i)&&parts.some((q,j)=>j>i+1&&q===p&&canClose(j));
+      if(!closes&&!opens) return add(p);
+      if(p==='**') bold=!bold; else ital=!ital;
+    });
+    return frag;
+  }
+  const plain=str=>rich(str).textContent;
+  // Each block is [key, value, block], where block holds options such as "size".
+  function backBlocks(d){
+    return (Array.isArray(d.back)?d.back:[]).flatMap(b=>{
+      if(!b||typeof b!=='object') return [];
+      const k=Object.keys(b).find(k=>BACK_KEYS.includes(k));
+      return k&&hasValue(b[k])?[[k,b[k],b]]:[];
+    });
+  }
   let entries;
   try{
     const res=await fetch('cards.json',{cache:'no-cache'});   // always check for edits
@@ -347,7 +431,8 @@
   }
   for(const d of entries){
     const a=document.createElement('a');
-    a.className='card'; a.dataset.tag=d.tag; a.href=d.href||'#'; a.setAttribute('aria-label',d.title);
+    const blocks=backBlocks(d), first=k=>blocks.find(([key])=>key===k)?.[1];
+    a.className='card'; a.dataset.tag=d.tag; a.href=first('button')?.url||'#'; a.setAttribute('aria-label',first('title')?plain(first('title')):'Project');
     const art=document.createElement('div'); art.className='art';
     const placeholder=()=>{ art.replaceChildren('Image'); art.classList.add('ph'); };
     if(d.image){
@@ -585,19 +670,21 @@
     const f=b.dataset.filter;
     b.addEventListener('click',async()=>{
       if(f===current) return;
+      const from=filterButtons.findIndex(x=>x.dataset.filter===current), to=filterButtons.indexOf(b);
       current=f;
       filterButtons.forEach(x=>x.setAttribute('aria-pressed',x===b));
       placePill(true);
       await unlock();                                  // so sound and motion start together
+      if(soundOn()) sound.pill(ctx.currentTime+.005,from,to);
       if(current===f) refilter(f);
     });
   });
 
   // ---------- Card pick-up ----------
   // Tapping a card picks it up: it lifts off its slot, flips over and grows to fill most of the screen,
-  // showing its back (the card's summary, facts and extra links from cards.json). The main button either
+  // showing its back (the card's "back" from cards.json). Its orange button either
   // grows the card to fill the screen and opens the project's page, or opens an outside site in a new tab.
-  // Closing (button, backdrop, Esc) flips it back into its slot.
+  // Closing (the round button at the bottom left, a click on the backdrop, or Esc) flips it back into its slot.
   const lift=document.querySelector('.lift'), flipper=lift.querySelector('.flipper'), front=lift.querySelector('.front');
   const backFace=lift.querySelector('.back'), backInner=lift.querySelector('.back-inner'), backdrop=lift.querySelector('.lift-backdrop');
   const pageWrap=document.querySelector('.wrap');
@@ -623,37 +710,71 @@
 
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
   const filled=v=>v!=null&&String(v).trim()!=='';
+  function makeButton({label,url}){
+    url=filled(url)?String(url):'';
+    const external=/^https?:/.test(url), text=filled(label)?label:external?'Visit site ↗':'Open →';
+    const inner=el('span'); inner.append(rich(text));   // one flex item, so spaces around bold/italic survive
+    if(!url){ const b=el('span','back-button'); b.append(inner); b.setAttribute('aria-disabled','true'); return b; }
+    const b=el('a','back-button'); b.append(inner); b.href=url;
+    if(external){ b.target='_blank'; b.rel='noopener'; }
+    else b.addEventListener('click',e=>{ if(modified(e)) return; e.preventDefault(); goFullPage(url); });
+    return b;
+  }
+  // Fade the bottom of the back's content only while some of it is still out of view below.
+  const backContent=lift.querySelector('.back-content');
+  const updateFade=()=>backContent.classList.toggle('more',backContent.scrollTop+backContent.clientHeight<backContent.scrollHeight-2);
+  backContent.addEventListener('scroll',updateFade,{passive:true});
+  backContent.addEventListener('load',updateFade,true);          // images arriving change the height
+  new ResizeObserver(updateFade).observe(backContent);
+  const closeButton=document.createElement('button');
+  closeButton.type='button'; closeButton.className='back-close'; closeButton.setAttribute('aria-label','Put the card back');
+  closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+  closeButton.addEventListener('click',()=>closeCard());
   function fillBack(card){
-    const d=cardData.get(card);
-    const title=lift.querySelector('#lift-title');
-    title.textContent=d.title; title.classList.toggle('long',d.title.length>32);
-    const tag=lift.querySelector('.lift-tag'), kind=d.tag;
-    tag.className=`tag tag-${kind} lift-tag`; tag.textContent=kind[0].toUpperCase()+kind.slice(1);
-    lift.querySelector('.back-media').replaceChildren(...card.querySelector('.art').cloneNode(true).childNodes);
-    const body=lift.querySelector('.back-body'), actions=lift.querySelector('.back-actions');
-    body.replaceChildren(); actions.replaceChildren();
-    [].concat(d.summary??[]).filter(filled).forEach(text=>body.append(el('p',null,text)));
-    const facts=Object.entries(d.facts??{}).filter(([,v])=>filled(v));
-    if(facts.length){
-      const dl=el('dl');
-      facts.forEach(([k,v])=>{const row=el('div');row.append(el('dt',null,k),el('dd',null,String(v)));dl.append(row);});
-      body.append(dl);
+    const blocks=backBlocks(cardData.get(card));
+    // buttons at the very end go in the pinned bottom row; everything else flows in order
+    let end=blocks.length; while(end>0&&blocks[end-1][0]==='button') end--;
+    const content=lift.querySelector('.back-content'), cta=lift.querySelector('.back-cta');
+    let named=false;
+    content.replaceChildren(...blocks.slice(0,end).map(([k,v,o])=>sized(block(k,v),o)));
+    // pinned buttons: left-aligned ones together on the left, the rest together on the right (or centred)
+    const pinned=blocks.slice(end).map(([,v,o])=>sized(makeButton(v),o));
+    // Row: put-back button, then left-aligned buttons, then the rest on the right (or centred).
+    const lefts=pinned.filter(b=>b.dataset.align==='left'), rest=pinned.filter(b=>b.dataset.align!=='left');
+    const gap=()=>{ const sp=el('span'); sp.style.flex='1'; return sp; };
+    const centred=rest.length>0&&rest.every(b=>b.dataset.align==='center');
+    backContent.scrollTop=0; requestAnimationFrame(updateFade);
+    cta.replaceChildren(closeButton,...lefts,gap(),...rest,...(centred?[gap()]:[]));
+    if(named) flipper.setAttribute('aria-labelledby','lift-title'); else flipper.removeAttribute('aria-labelledby');
+    flipper.setAttribute('aria-label',card.getAttribute('aria-label'));
+    // "size": font size in px for that block's text. "align": left, right, center or justify.
+    // "lineSpacing": line height as a multiple of the font size.
+    function sized(e,o){
+      const btn=e.classList.contains('back-button'), row=e.classList.contains('back-row'), t=row?e.firstChild:e;
+      const n=Number(o.size);
+      if(o.size!=null&&Number.isFinite(n)&&n>0){ t.style.fontSize=n+'px'; if(t.tagName==='H2') t.style.lineHeight='1.1'; }
+      const ls=Number(o.lineSpacing);
+      if(o.lineSpacing!=null&&Number.isFinite(ls)&&ls>0) t.style.lineHeight=String(ls);
+      const a={justified:'justify'}[o.align]??o.align;
+      if(['left','right','center','justify'].includes(a)){
+        if(row) e.style.justifyContent={left:'flex-start',right:'flex-end',center:'center'}[a]??'flex-end';
+        else if(btn) e.dataset.align=a;   // pinned buttons: arranged as a group below
+        else e.style.textAlign=a;
+      }
+      return e;
     }
-    const href=d.href||'#';
-    let primary;
-    if(/^https?:/.test(href)){
-      primary=el('a',null,'Visit site ↗'); primary.href=href; primary.target='_blank'; primary.rel='noopener';
-    }else if(href==='#'){
-      primary=el('span',null,'Full page coming soon'); primary.setAttribute('aria-disabled','true');
-    }else{
-      primary=el('a',null,'Open full page →'); primary.href=href;
-      primary.addEventListener('click',e=>{ if(modified(e)) return; e.preventDefault(); goFullPage(href); });
+    function block(k,v){
+      if(k==='image'){ const img=el('img','back-image'); img.alt=''; img.decoding='async'; img.src=v; return img; }
+      if(k==='title'){
+        const h=el('h2'); h.append(rich(v)); h.classList.toggle('long',plain(v).length>32);
+        if(!named){ h.id='lift-title'; named=true; }
+        return h;
+      }
+      if(k==='subtitle'){ const p=el('p','back-subtitle'); p.append(rich(v)); return p; }
+      if(k==='space'){ const sp=el('div','back-space'); const n=Number(v); sp.style.setProperty('--n',Number.isFinite(n)?Math.max(0,n):1); sp.setAttribute('aria-hidden','true'); return sp; }
+      if(k==='text'){ const d=el('div','back-body'); d.append(...[].concat(v).filter(filled).map(t=>{ const p=el('p'); p.append(rich(t)); return p; })); return d; }
+      const row=el('div','back-row'); row.append(makeButton(v)); return row;
     }
-    primary.classList.add('btn','primary');
-    const extra=(d.links??[]).filter(l=>filled(l.url)).map(l=>{
-      const a=el('a','btn',l.label); a.href=l.url; a.target='_blank'; a.rel='noopener'; return a;
-    });
-    actions.append(primary,...extra);
   }
 
   function openCard(card){
@@ -677,7 +798,7 @@
            {offset:1,transform:IN_HAND}],{duration:OPEN}),
          backdrop.animate([{opacity:0},{opacity:1}],{duration:OPEN*.6,easing:'ease-out'})];
     if(soundOn()) sound.pickUp(ctx.currentTime,panOf(r,grid.getBoundingClientRect()));
-    lift.querySelector('.lift-close').focus({preventScroll:true});
+    flipper.focus({preventScroll:true});   // closes with Esc or a click on the backdrop
   }
 
   function closeCard(){
@@ -733,7 +854,6 @@
     lastHover=now;
     sound.hover(ctx.currentTime+.005,panOf(c.getBoundingClientRect(),grid.getBoundingClientRect()));
   }));
-  lift.querySelector('.lift-close').addEventListener('click',closeCard);
   backdrop.addEventListener('click',closeCard);
   addEventListener('keydown',e=>{ if(e.key==='Escape'&&held) closeCard(); });
   addEventListener('resize',()=>{ if(held) placeFlipper(liftTarget(held)); });
