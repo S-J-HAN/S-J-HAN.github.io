@@ -4,7 +4,7 @@
     "image": "images/compositional-inferences.jpg",
     "back": [
       { "image": "images/proactivity-fig1.jpg" },
-      { "align": "left", "lineSpacing": 1, "size": 25, "text": "**Language models use both proactive\nand retroactive mechanisms to make\ncompositional inferences**" },
+      { "align": "left", "lineSpacing": 1, "size": 25, "text": "**Language models use both proactive and retroactive mechanisms to make compositional inferences**" },
       { "lineSpacing": 1.5, "text": "*Han\\*, Zur\\*, Icard, & McClelland\nPreprint, 2026*" },
       { "lineSpacing": 1.5, "text": "One of the most powerful features of modern language models (LMs) is their ability to generalize about novel in-context information. A fundamental component of this ability is compositional inference: the capacity to combine multiple new relations such as 'Tom's father is Steve' and 'Jim's father is Tom' in order to arrive at an unstated inference such as 'Jim's grandfather is Steve'. In this work, we study how LMs make these kinds of inferences. Using a variety of causal interventions on Llama 3.1 405B Instruct, we first demonstrate that 405B Instruct uses two functionally independent mechanisms to do so: a proactive mechanism that makes generalizations as soon as information is available in-context, and a retroactive mechanism that reasons about what is in-context only when it is necessary for predicting the immediate next token. We then consider why 405B Instruct uses two different mechanisms to make compositional inferences. We find that 405B Instruct uses contextual information to choose when to use the proactive mechanism, and that the proactive mechanism enables it to make deeper inferences than what the retroactive mechanism supports on its own." },
       { "button": { "label": "Read the paper", "url": "https://openreview.net/pdf?id=7snyG2MgiV" } }
@@ -18,7 +18,7 @@
       { "title": "JeromeBench" },
       { "subtitle": "" },
       { "text": "Twelve frontier models from Anthropic, OpenAI and Meta each try to sculpt my head in 3D. The results sit side by side in a grid you can spin and compare." },
-      { "button": { "label": "Open JeromeBench", "url": "../jeromebench/" } }
+      { "button": { "label": "Open JeromeBench", "url": "jeromebench/" } }
     ]
   },
   {
@@ -37,7 +37,7 @@
     "image": "images/l2-age-of-acquisition.jpg",
     "back": [
       { "image": "images/l2-fig1.jpg" },
-      { "align": "left", "lineSpacing": 1, "size": 25, "text": "**Second language input density can\ninduce age of acquisition effects in\nlanguage models**" },
+      { "align": "left", "lineSpacing": 1, "size": 25, "text": "**Second language input density can induce age of acquisition effects in language models**" },
       { "lineSpacing": 1.5, "text": "*Han & McClelland\nEMNLP, 2026*" },
       { "lineSpacing": 1.5, "text": "People who learn a second language early in life are more likely to achieve high levels of grammatical proficiency than those who learn a second language later. Researchers have begun to use language models in an effort to address explanations for this age of acquisition (AOA) effect. We argue that work to date has not considered an important factor that may be relevant to AOA: younger learners may experience a greater density of exposure to a second language than older learners. While earlier work neglecting this density factor in LMs failed to find an AOA effect, we demonstrate empirically and theoretically that language models that receive second language input at lower densities learn to make second language grammatical judgments more slowly and also plateau at lower levels of ability. Crucially, this remains true even in the long run when cumulative second language input is held constant. Our findings highlight the possibility that second language AOA effects in humans as well as models might reflect differences in exposure density that covary with age. This accountstands in contrast to classic accounts of second language AOA effects that emphasize the roles of maturation and entrenchment, and adds an important dimension to the effort to use language models to interrogate this effect." },
       { "button": { "label": "Read the paper", "url": "https://aclanthology.org/2026.emnlp-main.2590/" } }
@@ -69,11 +69,11 @@
     "tag": "research",
     "image": "images/proactive-learning.jpg",
     "back": [
-      { "image": "" },
-      { "title": "Humans learn proactively in ways that language models don't" },
-      { "subtitle": "CogSci 2025" },
-      { "text": "" },
-      { "button": { "label": "Read the paper", "url": "" } }
+      { "image": "images/proactivity.jpg" },
+      { "align": "left", "lineSpacing": 1, "size": 25, "text": "**Humans learn proactively in ways that language models don't**" },
+      { "lineSpacing": 1.5, "text": "*Han & McClelland\nCogSci, 2025*" },
+      { "lineSpacing": 1.5, "text": "Do large language models (LLMs) learn like people do? We investigate this question with a simple task that compares human learning and LLM finetuning on the same set of novel inputs. We find that while humans learn and generalize robustly, finetuned LLMs largely fail to generalize from what they learned and are more influenced by prior expectations than humans are. We then analyze human solutions of our task and find that stronger performance is characterized by the proactive formation of efficient representations that aid learning and generalization. Although LLMs can use in-context learning to match the performance of humans who do not form these representations, and can use similar representations provided in-context to match the performance of those who, they do not form these representations on their own. Given these findings, we then consider how future theories of human learning might be built in the age of LLMs" },
+      { "button": { "label": "Read the paper", "url": "https://escholarship.org/uc/item/47c985zr" } }
     ]
   },
   {

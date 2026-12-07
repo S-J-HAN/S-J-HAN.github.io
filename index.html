@@ -1,133 +1,1194 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <title>Welcome</title>
-    <style>
-        body {
-            text-align: center;
-            padding-top: 50px;
-            margin: 0;
-            font-family: Helvetica, Arial, sans-serif;
-        }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jerome Han</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,600;0,800;1,600;1,800&family=Inter:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+  :root{color-scheme:light; --fg:#1d2430; --muted:#6b7482; --line:#e3e6ea; --ph:#eef0f3; --ph-stripe:#e4e7eb; --radius:6px}
+  /* Type: Inter Tight semibold for the name and card titles, Inter for everything else */
+  :root{--hfont:"Inter Tight",system-ui,sans-serif; --hweight:600; --htrack:-.04em; --hscale:.8;
+    --bfont:"Inter",system-ui,sans-serif; --tfont:var(--bfont)}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#fff}
+  html{scrollbar-gutter:stable}   /* page doesn't shift sideways when scrolling is locked under a picked-up card */
+  body{font:15px/1.55 var(--bfont);color:var(--fg)}
+  a{color:inherit}
+  .wrap{max-width:1040px;margin:0 auto;padding:56px 24px 80px}
 
-        .avatar-container {
-            position: relative;
-            display: inline-block;
-        }
-        
-        #avatar-img {
-            border-radius: 15px;
-            width: 300px;
-            height: auto;
-        }
+  /* Placeholder fill used for the photo and card thumbnails */
+  .ph{background:repeating-linear-gradient(135deg,var(--ph) 0 10px,var(--ph-stripe) 10px 20px);
+      display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
 
-        .eyes {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-        }
+  /* Intro row: photo left, name / blurb / links right */
+  .intro{display:grid;grid-template-columns:200px 1fr;gap:40px;align-items:center;margin-bottom:56px}
+  .photo{position:relative;width:200px;aspect-ratio:1;border-radius:var(--radius);overflow:hidden}
+  .photo img{width:100%;height:100%;object-fit:cover;display:block}
+  /* The headshot image has no pupils; these round ones sit where the drawn ones were (measured from the
+     1254px image) and, with a mouse or trackpad, follow the cursor (see "Headshot eyes" in the script). */
+  .pupil{position:absolute;left:var(--x);top:var(--y);width:5.6%;aspect-ratio:1;border-radius:50%;background:#020202;
+         translate:calc(-50% + var(--dx,0px)) calc(-50% + var(--dy,0px))}
+  h1{margin:0 0 10px;font:var(--hweight) calc(56px*var(--hscale))/1.05 var(--hfont);letter-spacing:var(--htrack)}
+  .blurb{margin:0 0 18px;max-width:58ch;color:var(--fg)}
+  .links{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;padding:0;list-style:none}
+  .links a{font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+  .links a{display:inline-flex;align-items:center;gap:6px}
+  .links svg{width:15px;height:15px;flex:none;fill:currentColor}
+  .links svg[stroke]{fill:none}
+  .links a:hover{color:var(--muted)}
 
-        .eye {
-            position: absolute;
-            width: 40px;
-            height: 40px;
-            background: transparent;
-            border-radius: 50%;
-            top: 37%; 
-        }
+  /* Project grid */
+  .grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px}
+  /* Each card is a playing-card-shaped image; its title, summary and links are on the back (see "Card pick-up") */
+  .card{display:flex;flex-direction:column;aspect-ratio:5/7;text-decoration:none;background:#fff;border-radius:12px;overflow:hidden;
+        box-shadow:0 1px 3px rgba(29,36,48,.11),0 8px 22px rgba(29,36,48,.12);   /* no border, soft shadow */outline-offset:3px;
+        transition:transform .25s ease,box-shadow .25s ease}
+  .card:hover,.card:focus-visible{transform:translateY(-1.5px);box-shadow:0 2px 6px rgba(29,36,48,.11),0 14px 32px rgba(29,36,48,.16)}
+  .art{flex:1}
+  .art img{width:100%;height:100%;object-fit:cover;display:block}
+  .card[hidden]{display:none}
+  .grid-error{grid-column:1/-1;margin:0;color:var(--muted)}
+  /* Cards stay hidden until the opening deal animation starts (class is added and removed by the script) */
+  .predeal .card{opacity:0}
 
-        #left-eye {
-            left: 40%;
-            top: 35%;
-        }
+  /* Filter bar above the grid: segmented control */
+  .filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 20px}
+  .filter-row h2{margin:0;font:var(--hweight) 22px/1.1 var(--hfont);letter-spacing:-.02em}
+  /* Colours: --track (bar), --pill (selected pill), --pill-on (its label), --pill-off (other labels) */
+  .filters{position:relative;display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--track,#f1f3f5)}
+  .filters button{position:relative;font:600 13px/1 var(--bfont);color:var(--pill-off,var(--muted));background:none;border:0;border-radius:999px;padding:8px 14px;cursor:pointer;
+                  transition:color .15s ease}
+  .filters button:hover{color:var(--fg)}
+  .filters button[aria-pressed="true"]{color:var(--pill-on,#fff)}
+  /* Orange pill behind the pressed button. The script sizes and places it; it springs to a new button with a
+     slight overshoot (--pill-ease is a spring curve the script writes). */
+  .filter-pill{position:absolute;top:3px;bottom:3px;left:0;border-radius:999px;background:var(--pill,#ec6a1e);
+               box-shadow:var(--pill-shadow,none);
+               transition:transform .34s var(--pill-ease,cubic-bezier(.25,1.25,.5,1)),width .34s var(--pill-ease,cubic-bezier(.25,1.25,.5,1))}
+  @media (prefers-reduced-motion:reduce){ .filter-pill{transition:none} }
 
-        #right-eye {
-            right: 12%;
-            top: 30%;
-        }
+  /* Picked-up card: a flipper laid out at its in-hand size (near full screen), with the card's front on one face
+     and its back (summary, facts, links) on the other. The script animates it from the card's slot. */
+  .lift{position:fixed;inset:0;z-index:50}
+  /* The picked-up card has a minimum width; in a shorter window this layer scrolls to show the rest of it */
+  .lift-scroll{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;perspective:1800px}
+  .lift-spacer{position:absolute;left:0;width:1px;height:1px;pointer-events:none}
+  .lift[hidden]{display:none}
+  .lift-backdrop{position:absolute;inset:0;background:rgba(18,22,30,.42)}
+  .flipper{position:absolute;transform-style:preserve-3d;outline:none}
+  .face{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+  .front .card{position:absolute;left:0;top:0;margin:0;transform-origin:0 0;transition:none;pointer-events:none}
+  .back{transform:rotateY(180deg);background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;container-type:inline-size;
+        box-shadow:0 30px 80px rgba(18,22,30,.28),0 4px 12px rgba(18,22,30,.08)}
+  /* Back of the card (filled from each card's "back" in cards.json): image, title, subtitle and text scroll if
+     they run long; the button stays pinned to the bottom. */
+  .back-inner{position:absolute;inset:0;display:flex;flex-direction:column;--pad:clamp(18px,6cqi,32px)}
+  /* Phones: the picked-up card fills the screen, so its back has no frame */
+  .lift.full .back{border:0;border-radius:0;box-shadow:none}
+  .back-content{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:var(--pad) var(--pad) 8px}
+  /* full width; very tall images are cropped to a band (about half the card) so the text stays in view */
+  .back-image{display:block;flex:none;width:100%;height:auto;max-height:64cqi;object-fit:cover;border-radius:12px;margin-bottom:6px}
+  .back-content h2{margin:0;font:var(--hweight) clamp(26px,8cqi,44px)/1.05 var(--hfont);letter-spacing:var(--htrack)}
+  .back-content h2.long{font-size:clamp(20px,5.4cqi,30px);line-height:1.12;letter-spacing:-.025em}   /* paper titles */
+  .back-subtitle{margin:-4px 0 0;font-size:clamp(15px,4.2cqi,18px);line-height:1.35;color:var(--fg)}
+  .back-body{text-align:justify;hyphens:auto;-webkit-hyphens:auto}   /* hyphens keep justified gaps even */
+  .back-body p{margin:0 0 12px}
+  .back-body p:last-child{margin-bottom:0}
+  .back-content strong{font-weight:600}
+  .back-content h2 strong{font-weight:800}
+  .back-row{display:flex;justify-content:flex-end}   /* a button in the middle of the back */
+  /* {"space": n}: n units of extra whitespace, 16px each (it cancels one of the 12px gaps around it) */
+  .back-space{flex:none;height:calc(var(--n,1)*16px);margin-top:-12px}
+  /* No visible scrollbar on the back; it still scrolls by wheel, trackpad, touch and keyboard, and the fade below shows there's more */
+  .back-content{scrollbar-width:none}
+  .back-content::-webkit-scrollbar{display:none}
+  /* While there's more to scroll, the content fades out at the bottom edge instead of cutting off */
+  .back-content.more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 96px),transparent);
+                     mask-image:linear-gradient(to bottom,#000 calc(100% - 96px),transparent)}
+  .back-cta{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padding:12px var(--pad) var(--pad)}
+  .back-button{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 26px;border-radius:999px;
+               background:#ec6a1e;color:#fff;font:600 17px/1.2 var(--bfont);text-align:center;text-decoration:none;cursor:pointer;
+               transition:background-color .15s ease}
+  .back-button:hover{background:#d95c13}
+  .back-button:focus-visible{outline:2px solid #ec6a1e;outline-offset:3px}
+  /* Round grey button, bottom left: puts the card back (a curved "return" arrow rather than an x) */
+  .back-close{flex:none;display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;padding:0;border:0;border-radius:50%;
+              background:#eef0f3;color:#4a5260;cursor:pointer;transition:background-color .15s ease,color .15s ease}
+  .back-close:hover{background:#e2e5ea;color:var(--fg)}
+  .back-close:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+  .back-close svg{width:22px;height:22px}
+  .back-button[aria-disabled="true"]{background:#f6c7a8;cursor:default}
 
-        .pupil {
-            position: absolute;
-            width: 20px;
-            height: 20px;
-            background: black;
-            border-radius: 50%;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            transition: transform 0.1s ease-out;
-        }
+  /* Dots under the phone card row, and the phone-only line break and one-space indent in the name
+     (all hidden on wider screens) */
+  .dots{display:none}
+  .phone-br{display:none}
 
-        .text-container {
-            width: 50%;
-            max-width: 650px;
-            margin: 30px auto;
-            text-align: left;
-            padding-left: 5%;
-        }
-
-        a, a:visited, a:active {
-            color: #000;
-            text-decoration: underline;
-            padding-right: 10px;
-        }
-
-        @media (max-width: 768px) {
-            #avatar-img {
-                width: 80vw;
-            }
-            .text-container {
-                width: 80%;
-            }
-        }
-    </style>
+  @media (max-width:640px){
+    .wrap{padding:32px 24px 56px;overflow-x:clip}   /* flicked cards leave by the left screen edge */
+    /* Intro: headshot beside the name (set on two lines), blurb and links across the full width below.
+       The drawing fills ~89% of the image's height, so a headshot twice the name's font size, top-aligned,
+       spans exactly from the top of the capitals to the baseline of the second line. */
+    .intro{--t:clamp(28px,9.4vw,40px);grid-template-columns:auto minmax(0,1fr);gap:18px 16px;align-items:start;margin-bottom:32px}
+    .intro-text{display:contents}   /* name, blurb and links join the intro grid directly */
+    .photo{width:calc(var(--t)*2)}
+    h1{margin:0;font-size:var(--t);line-height:1.05}
+    .phone-br{display:inline}
+    .blurb{grid-column:1/-1;margin:0}
+    .links{grid-column:1/-1;margin-top:-4px}
+    /* Phones: the cards sit in one centred stack, all in the same grid cell. Swipe left to flick the top card
+       away, right to pull the last one back on (see "Phone card stack" in the script). */
+    .grid{--cw:min(78vw,340px);display:grid;grid-template-columns:var(--cw);justify-content:center;
+          touch-action:pan-y;user-select:none;-webkit-user-select:none}
+    .grid>.card{grid-area:1/1;transition:box-shadow .25s ease}
+    .grid a,.grid img{-webkit-user-drag:none}
+    .dots{display:flex;justify-content:center;gap:2px;margin-top:18px}
+    .dots button{display:flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;background:none;cursor:pointer}
+    .dots button::before{content:"";width:7px;height:7px;border-radius:999px;background:#d3d8de;transition:width .25s ease,background-color .25s ease}
+    .dots button.on::before{width:20px;background:var(--pill,#ec6a1e)}
+  }
+</style>
 </head>
 <body>
-    <div class="avatar-container">
-        <img src="avatar.png" alt="Avatar" id="avatar-img">
-        <div class="eyes">
-            <div class="eye" id="left-eye">
-                <div class="pupil"></div>
-            </div>
-            <div class="eye" id="right-eye">
-                <div class="pupil"></div>
-            </div>
-        </div>
+<div class="wrap">
+
+  <section class="intro">
+    <div class="photo">
+      <img src="images/headshot-illustration-eyes.png" alt="Illustrated portrait of Jerome Han">
+      <span class="pupil" style="--x:39.15%;--y:47.57%"></span>
+      <span class="pupil" style="--x:68.66%;--y:43.86%"></span>
     </div>
-    <div class="text-container">
-        <h1>Hi! I'm Jerome Han.</h1>
-        <p>I'm a PhD student at Stanford University studying cognitive science and artificial intelligence. I'm based in the Department of Psychology.</p>
-        <p>I'm interested in the mechanisms of efficient and lifelong learning. In humans: what is it about the brain that allows us to continuously acquire new world knowledge from a narrow and unrelenting stream of data? In machines: how might we build AI systems that do the same?</p>
-        <p>I currently explore these questions within the context of language. My work involves comparing human and LLM learning and inference, understanding in-weights and in-context learning in LLMs, and building new neural architectures that capture aspects of human learning that LLMs do not.</p>
-        <p>Before all of this, I spent two lovely years working as a machine learning engineer at Canva, and four years studying computer science and psychology at the University of Melbourne. I grew up in Australia and Singapore.</p>
-    <p>
-        <a href="https://scholar.google.com/citations?user=Mm9MOnEAAAAJ&hl=en" rel="noopener"><b>Google Scholar</b></a>
-        <a href="https://github.com/S-J-HAN" rel="noopener"><b>GitHub</b></a>
-        <a href="https://www.linkedin.com/in/jerome-han-5166511a3/"><b>LinkedIn</b></a>
-    </p>
+    <div class="intro-text">
+      <h1>Hello, I'm <br class="phone-br"><span class="phone-br" aria-hidden="true">&nbsp;&nbsp;</span>Jerome Han!</h1>
+      <p class="blurb">PhD student at Stanford studying cognitive science and AI. I work on efficient, lifelong learning in humans and machines, mostly through the lens of language.</p>
+      <ul class="links">
+        <!-- Brand icons: 24×24 paths from Simple Icons (simpleicons.org); CV icon is a plain document outline -->
+        <li><a href="https://scholar.google.com/citations?user=Mm9MOnEAAAAJ&hl=en" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg>Google Scholar</a></li>
+        <li><a href="https://github.com/S-J-HAN" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub</a></li>
+        <li><a href="https://www.linkedin.com/in/jerome-han-5166511a3/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.85 1.637-1.75 3.37-1.75 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>LinkedIn</a></li>
+        <li><a href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>CV</a></li>
+      </ul>
     </div>
+  </section>
+
+  <div class="filter-row">
+    <h2>Select work</h2>
+    <div class="filters" role="group" aria-label="Filter projects">
+      <span class="filter-pill" aria-hidden="true"></span>
+      <button data-filter="all" aria-pressed="true">All</button>
+      <button data-filter="research" aria-pressed="false">Research</button>
+      <button data-filter="fun" aria-pressed="false">Fun</button>
+    </div>
+  </div>
+  <!-- Cards are built from cards.json (see "Cards" in the script) -->
+  <main class="grid"></main>
+  <div class="dots" aria-hidden="true"></div>
+
+</div>
+
+<!-- Picked-up card (see "Card pick-up" in the script) -->
+<div class="lift" hidden>
+  <div class="lift-backdrop"></div>
+  <div class="lift-scroll">
+  <div class="flipper" role="dialog" aria-modal="true" aria-labelledby="lift-title" tabindex="-1">
+    <div class="face front" aria-hidden="true"></div>
+    <div class="face back">
+      <div class="back-inner">
+        <div class="back-content"></div>
+        <div class="back-cta"></div>
+      </div>
+    </div>
+  </div>
+  <div class="lift-spacer"></div>
+  </div>
+</div>
 
 <script>
-    document.addEventListener('mousemove', (e) => {
-        const eyes = document.querySelectorAll('.eye');
-        eyes.forEach(eye => {
-            const rect = eye.getBoundingClientRect();
-            const eyeCenterX = rect.left + rect.width / 2;
-            const eyeCenterY = rect.top + rect.height / 2;
-            
-            const angle = Math.atan2(e.clientY - eyeCenterY, e.clientX - eyeCenterX);
-            
-            const maxPupilMove = eye.offsetWidth / 2 - eye.querySelector('.pupil').offsetWidth / 2 - 2;
+(async()=>{
+  // ---------- Headshot eyes ----------
+  // The headshot's pupils are drawn by the page. With a mouse or trackpad each one looks toward the cursor
+  // within its lens; on touch screens they stay looking ahead.
+  const pupils=[...document.querySelectorAll('.photo .pupil')];
+  if(matchMedia('(hover:hover) and (pointer:fine)').matches&&pupils.length){
+    const EYE_X=.032, EYE_Y=.027, REACH=260;   // most travel (share of the photo's width); cursor distance for full travel
+    const cur=pupils.map(()=>({x:0,y:0}));
+    let target=null, raf=0;
+    const frame=()=>{
+      raf=0;
+      const w=pupils[0].parentElement.clientWidth;
+      let moving=false;
+      pupils.forEach((p,i)=>{
+        const c=cur[i];
+        let tx=0, ty=0;
+        if(target){
+          const r=p.getBoundingClientRect(), cx=r.left+r.width/2-c.x, cy=r.top+r.height/2-c.y;   // resting centre
+          const dx=target.x-cx, dy=target.y-cy, d=Math.hypot(dx,dy)||1, k=Math.min(1,d/REACH);
+          tx=dx/d*k*EYE_X*w; ty=dy/d*k*EYE_Y*w;
+        }
+        c.x+=(tx-c.x)*.3; c.y+=(ty-c.y)*.3;
+        if(Math.abs(tx-c.x)>.05||Math.abs(ty-c.y)>.05) moving=true; else{ c.x=tx; c.y=ty; }
+        p.style.setProperty('--dx',`${c.x.toFixed(2)}px`); p.style.setProperty('--dy',`${c.y.toFixed(2)}px`);
+      });
+      if(moving) raf=requestAnimationFrame(frame);
+    };
+    const look=()=>{ if(!raf) raf=requestAnimationFrame(frame); };
+    addEventListener('pointermove',e=>{ if(e.pointerType==='touch') return; target={x:e.clientX,y:e.clientY}; look(); },{passive:true});
+    addEventListener('scroll',look,{passive:true});                                                 // the face moves under a still cursor
+    document.documentElement.addEventListener('mouseleave',()=>{ target=null; look(); });          // cursor left the window: look ahead
+  }
 
-            const pupilX = maxPupilMove * Math.cos(angle);
-            const pupilY = maxPupilMove * Math.sin(angle);
-            
-            const pupil = eye.querySelector('.pupil');
-            pupil.style.transform = `translate(-50%, -50%) translate(${pupilX}px, ${pupilY}px)`;
-        });
+  // ---------- Sound ----------
+  // Synthesized card sounds: short bursts of filtered noise, no audio files. Browsers only allow sound once
+  // the visitor has clicked or tapped the page, so the deal on a fresh page load is usually silent.
+  // Per-card sounds are jittered so they never repeat at an even rate, which would read as a buzz.
+  const VOLUME=.6, LANDS=.11;   // LANDS: seconds into a card's fan when it reaches its cell
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  let ctx=null, noise=null, master=null, room=null;
+  function setupAudio(){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(ctx||!AC) return;
+    ctx=new AC();
+    const len=ctx.sampleRate*2;
+    noise=ctx.createBuffer(1,len,ctx.sampleRate);
+    const d=noise.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+    master=ctx.createGain(); master.gain.value=VOLUME;
+    const comp=ctx.createDynamicsCompressor(); comp.threshold.value=-14; comp.ratio.value=4;
+    master.connect(comp); comp.connect(ctx.destination);
+    // Short decaying-noise impulse: a table in a room rather than a dry speaker.
+    const ir=ctx.createBuffer(2,Math.floor(ctx.sampleRate*.35),ctx.sampleRate);
+    for(let c=0;c<2;c++){const x=ir.getChannelData(c);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/x.length,4);}
+    room=ctx.createConvolver(); room.buffer=ir;
+    const wet=ctx.createGain(); wet.gain.value=.06;
+    room.connect(wet); wet.connect(master);
+  }
+  async function unlock(){ setupAudio(); if(ctx&&ctx.state!=='running'){try{await ctx.resume();}catch(e){}} }
+  const soundOn=()=>!!ctx&&ctx.state==='running';
+  function send(node,t,dur,pan,pan1=pan){
+    if(ctx.createStereoPanner){
+      const p=ctx.createStereoPanner(), cl=v=>Math.max(-1,Math.min(1,v));
+      p.pan.setValueAtTime(cl(pan),t);
+      if(pan1!==pan) p.pan.linearRampToValueAtTime(cl(pan1),t+dur);
+      node.connect(p); node=p;
+    }
+    node.connect(master); node.connect(room);
+  }
+  // A burst of filtered noise, the building block for every sound. `hold` sustains it before the fade.
+  function burst({t,dur,type='bandpass',f0,f1=f0,q=1,gain=.3,attack=.002,hold=0,pan=0,pan1=pan}){
+    t=Math.max(t,ctx.currentTime);
+    const src=ctx.createBufferSource(); src.buffer=noise;
+    const flt=ctx.createBiquadFilter(); flt.type=type; flt.Q.value=q;
+    flt.frequency.setValueAtTime(f0,t); flt.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(gain,t+attack);
+    if(hold) g.gain.linearRampToValueAtTime(gain*.75,t+attack+hold);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    src.connect(flt); flt.connect(g); send(g,t,dur,pan,pan1);
+    src.start(t,Math.random()*1.5,dur+.05);
+  }
+  // A pitched blip: an oscillator with a pitch glide and a fast decay.
+  function tone({t,dur,type='sine',f0,f1=f0,gain=.2,attack=.002,pan=0}){
+    t=Math.max(t,ctx.currentTime);
+    const o=ctx.createOscillator(); o.type=type;
+    o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    const g=ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(gain,t+attack);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g); send(g,t,dur,pan); o.start(t); o.stop(t+dur+.05);
+  }
+  // Card edge: a 4ms bright click plus a short papery body.
+  function tick(t,pan=0,level=1){
+    burst({t,dur:.004,type:'highpass',f0:rand(5000,7000),q:.7,gain:.4*level,attack:.0003,pan});
+    burst({t,dur:rand(.018,.026),f0:rand(2800,3600),q:.8,gain:.14*level,attack:.0008,pan});
+  }
+  // One continuous "ffff": a broad paper band plus a quieter layer of air, swept across the stereo field.
+  function swish({t,len,f0,f1,gain=.28,attack=.04,hold=.06,air=.09,pan=-.45,pan1=.45}){
+    burst({t,dur:len,f0,f1,q:.55,gain,attack,hold,pan,pan1});
+    burst({t,dur:len,type:'highpass',f0:3500,f1:4800,q:.6,gain:air,attack,hold,pan,pan1});
+  }
+  // Soft papery landing with some weight.
+  function pat(t,pan=0,level=1){
+    burst({t,dur:.035,f0:rand(1400,1800),q:.7,gain:.22*level,attack:.001,pan});
+    burst({t,dur:.04,type:'lowpass',f0:rand(600,800),q:.7,gain:.2*level,attack:.001,pan});
+    tick(t,pan,.4*level);
+  }
+  const sound={
+    // The pile hitting the table: air squeezed out, the crack of the edges, a papery smack and some weight.
+    slap(t,pan){
+      burst({t:t-.025,dur:.03,type:'highpass',f0:2000,f1:3500,q:.6,gain:.08,attack:.02,pan});
+      burst({t,dur:.004,type:'highpass',f0:4500,q:.7,gain:.5,attack:.0003,pan});
+      burst({t,dur:.07,f0:1600,f1:900,q:.6,gain:.42,attack:.001,pan});
+      burst({t,dur:.09,type:'lowpass',f0:500,q:.7,gain:.45,attack:.002,pan});
+    },
+    // Cards sliding back into the pile: a swish that swells into it, and a tick as each card tucks in.
+    // gs: each gathering card's start, arrival and pans; end: when the pile is complete.
+    unfan(gs,end){
+      const t=gs[0].t+.04, len=Math.max(.14,end-t);
+      swish({t,len,f0:4500,f1:1400,gain:.24,attack:len*.55,hold:0,air:.07,pan:.45,pan1:gs[0].pan1});
+      gs.forEach(g=>tick(g.arrive+rand(-.008,.01),g.pan1,rand(.3,.5)));
+    },
+    // New top card sliding out from under the pile and back on top, then set down.
+    pull(outAt,clearAt,placedAt,panHome,panOut){
+      burst({t:outAt,dur:clearAt-outAt,f0:2400,f1:3600,q:.6,gain:.13,attack:(clearAt-outAt)*.4,pan:panHome,pan1:panOut});
+      burst({t:clearAt,dur:placedAt-clearAt,f0:3400,f1:2200,q:.6,gain:.11,attack:(placedAt-clearAt)*.5,pan:panOut,pan1:panHome});
+      pat(placedAt,panHome,.55);
+    },
+    // Fan out: one rising "fwip" for the whole fan, and a paper tick as each card lands.
+    // cs: each card's start, landing and pan.
+    fan(cs){
+      swish({t:cs[0].t,len:.17,f0:1200,f1:4500,gain:.27,attack:.05,hold:.03,air:.085});
+      cs.forEach(c=>tick(c.land+rand(-.008,.01),c.pan,rand(.35,.6)));
+    },
+    // Hover ("Edge slide"): a short rising slide, like the card brushing the one beneath as it lifts.
+    hover(t,pan){
+      burst({t,dur:rand(.06,.08),f0:rand(2000,2400),f1:rand(3200,3600),q:.7,gain:.1,attack:.025,pan});
+    },
+    // Pick up ("Snap flip"): a crisp snap off the table, then a quick flip swish travelling from the slot
+    // to the centre. `pan` is the slot's stereo position.
+    pickUp(t,pan){
+      tick(t,pan,.56);
+      burst({t,dur:.02,f0:2600,q:3,gain:.1,attack:.001,pan});                       // card flexing as it comes up
+      swish({t:t+.12,len:.26,f0:2000,f1:4500,gain:.14,attack:.08,hold:0,air:.042,pan,pan1:0});
+    },
+    // Put back ("Slide home"): a quiet swish back toward the slot, a short slide into place, a soft pat.
+    putDown(t,pan){
+      swish({t,len:.4,f0:3500,f1:1600,gain:.1,attack:.15,hold:0,air:.03,pan:0,pan1:pan});
+      burst({t:t+.47,dur:.09,f0:1800,f1:1100,q:.7,gain:.1,attack:.03,pan});
+      pat(t+.56,pan,.3);
+    },
+    // Filter pill ("Tock and glide"): a small wooden knock where it leaves, pitched up a step for each filter
+    // to the right, then a faint air trail following the pill to its new place (rising rightward, falling leftward).
+    // from/to: button indexes (0 All, 1 Research, 2 Fun).
+    pill(t,from,to){
+      const pans=[-.3,0,.3], p0=pans[from]??0, p1=pans[to]??0, f=[460,520,590][to]??520, right=to>from;
+      tone({t,dur:.09,f0:f*1.15,f1:f*.92,gain:.24,attack:.0015,pan:p0});
+      tone({t,dur:.04,type:'triangle',f0:f*2.7,f1:f*2.4,gain:.04,attack:.001,pan:p0});
+      burst({t,dur:.006,type:'highpass',f0:4000,q:.7,gain:.1,attack:.0004,pan:p0});
+      burst({t:t+.02,dur:.16,f0:right?1900:2900,f1:right?2900:1900,q:.7,gain:.05,attack:.072,pan:p0,pan1:p1});
+    },
+    // Phone stack: the top card flicked off to the left, and a card pulled back on from the left.
+    flick(t){
+      tick(t,0,.3);
+      swish({t:t+.01,len:.2,f0:3200,f1:1500,gain:.15,attack:.03,hold:0,air:.05,pan:0,pan1:-.55});
+    },
+    pullIn(t,land){
+      const len=Math.max(.12,land-t);
+      swish({t,len,f0:1600,f1:3300,gain:.12,attack:len*.5,hold:0,air:.04,pan:-.55,pan1:0});
+      pat(land,0,.45);
+    },
+    // Buttons on a picked-up card. Put back: a soft, muted press. Orange button: a brighter wooden tock (the
+    // filter pill's knock, pitched up) with a little lift of air. A faded orange button gets the muted press.
+    press(t,level=1){
+      burst({t,dur:.05,type:'lowpass',f0:rand(850,950),q:.8,gain:.26*level,attack:.002});
+      burst({t,dur:.014,f0:2300,q:1.2,gain:.07*level,attack:.0008});
+      tick(t,0,.16*level);
+    },
+    go(t){
+      const f=660;
+      tone({t,dur:.09,f0:f*1.15,f1:f*.92,gain:.22,attack:.0015});
+      tone({t,dur:.04,type:'triangle',f0:f*2.7,f1:f*2.4,gain:.04,attack:.001});
+      burst({t,dur:.006,type:'highpass',f0:4200,q:.7,gain:.1,attack:.0004});
+      burst({t:t+.015,dur:.12,f0:2000,f1:3200,q:.7,gain:.05,attack:.05});
+    },
+    // Card surface growing to fill the screen before the full page loads.
+    expand(t){ swish({t,len:.3,f0:1800,f1:900,gain:.14,attack:.12,hold:.05,air:.05,pan:0,pan1:0}); },
+  };
+  // Stereo position (-0.6 left to 0.6 right) of a rect within the grid. On phones the card row is far wider
+  // than the screen, so pans are taken across the screen instead and cards off to the side stay at the edge.
+  const narrow=matchMedia('(max-width:640px)');
+  const panOf=(r,g)=>{
+    if(narrow.matches) g={left:scrollX,width:innerWidth};
+    return Math.max(-.6,Math.min(.6,((r.left+r.width/2-g.left)/g.width-.5)*1.2));
+  };
+  const fanCues=(t0,list,rects,gridRect,fanAt)=>list.map((c,i)=>{const t=t0+fanAt(c,i)/1000;return {t,land:t+LANDS,pan:panOf(rects.get(c),gridRect)};});
+  // Allow sound from the visitor's first tap or click anywhere, so it's ready before they use the filters.
+  document.addEventListener('pointerdown',unlock,{once:true});
+
+  // ---------- Cards ----------
+  // One entry per card in cards.json, in grid order:
+  //   tag      "research" or "fun" (the filter bar)
+  //   image    the front of the card, a path relative to this page (images/<name>.jpg, or .gif to animate;
+  //            5:7); a missing file or "" shows the striped placeholder
+  //   back     what's on the back when the card is flipped: a list of blocks, shown top to bottom in the
+  //            order given. Each block has one key, and any block can be used more than once:
+  //     {"image": "images/x.jpg"}   a picture the card's width minus its side padding (any proportions)
+  //     {"title": "..."}            big heading (the first one is also the card's name for screen readers)
+  //     {"subtitle": "..."}         smaller grey line, e.g. "EMNLP 2026" or "Han & McClelland"
+  //     {"text": "..."}             main text; a list of strings for several paragraphs
+  //     {"button": {"label": "Read the paper", "url": "..."}}
+  //                                 big orange button on the right. Buttons at the end of the list sit
+  //                                 pinned to the bottom of the card. url: a page on this site (e.g.
+  //                                 "jeromebench/"; the card grows into it) or an https:// address (opens
+  //                                 in a new tab). With a label but no url yet, the button shows faded.
+  //     {"space": 1}                extra vertical whitespace, in units of 16px (2 = 32px, 0.5 = 8px)
+  //            In any text: **bold**, *italic*, ***bold italic*** (\\* in the file for a literal asterisk).
+  //            Any block with text (title, subtitle, text, button) can also take
+  //              "size"   a font size in px
+  //              "align"  "left", "right", "center" or "justify" (text is justified by default,
+  //                       everything else left aligned; buttons default to the right)
+  //              "lineSpacing"  line height as a multiple of the font size (text default 1.55,
+  //                       titles about 1.05)
+  //            e.g. {"title": "...", "size": 32, "align": "center", "lineSpacing": 1.2}
+  //            A line break inside any text: \n, e.g. "First line\nSecond line". (A new paragraph,
+  //            with a gap, is a separate string in a text list.)
+  //            Blocks with an empty value ("") are skipped; a card with no back flips over to plain white.
+  const grid=document.querySelector('.grid');
+  const cardData=new Map();   // card element -> its entry in cards.json
+  // A card's back as [key, value] pairs in order, leaving out empty and unknown blocks.
+  const BACK_KEYS=['image','title','subtitle','text','button','space'];
+  const hasValue=v=>Array.isArray(v)?v.some(hasValue):v&&typeof v==='object'?hasValue(v.label)||hasValue(v.url):v!=null&&String(v).trim()!=='';
+  // **bold**, *italic* and ***both*** inside any text; \* for a literal asterisk. A marker with no
+  // closing partner is shown as typed. Builds DOM nodes, so the text is never read as HTML.
+  function rich(str){
+    const frag=document.createDocumentFragment(), parts=String(str).split(/(\\\*|\*\*|\*)/).filter(p=>p!=='');
+    const mark=p=>p==='**'||p==='*';
+    // like Markdown: a marker opens only before a non-space and closes only after one
+    const canOpen=i=>i+1<parts.length&&/^\S/.test(parts[i+1]);
+    const canClose=i=>i>0&&/\S$/.test(parts[i-1]);
+    let bold=false, ital=false;
+    const add=t=>{   // "\n" in the text is a line break
+      t.split('\n').forEach((line,k)=>{
+        if(k) frag.append(document.createElement('br'));
+        if(!line) return;
+        let n=document.createTextNode(line);
+        if(ital){ const e=document.createElement('em'); e.append(n); n=e; }
+        if(bold){ const e=document.createElement('strong'); e.append(n); n=e; }
+        frag.append(n);
+      }); };
+    parts.forEach((p,i)=>{
+      if(p==='\\*') return add('*');
+      if(!mark(p)) return add(p);
+      const open=p==='**'?bold:ital;
+      const closes=open&&canClose(i);
+      const opens=!open&&canOpen(i)&&parts.some((q,j)=>j>i+1&&q===p&&canClose(j));
+      if(!closes&&!opens) return add(p);
+      if(p==='**') bold=!bold; else ital=!ital;
     });
+    return frag;
+  }
+  const plain=str=>rich(str).textContent;
+  // Each block is [key, value, block], where block holds options such as "size".
+  function backBlocks(d){
+    return (Array.isArray(d.back)?d.back:[]).flatMap(b=>{
+      if(!b||typeof b!=='object') return [];
+      const k=Object.keys(b).find(k=>BACK_KEYS.includes(k));
+      return k&&hasValue(b[k])?[[k,b[k],b]]:[];
+    });
+  }
+  let entries;
+  try{
+    const res=await fetch('cards.json',{cache:'no-cache'});   // always check for edits
+    if(!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+    entries=await res.json();
+  }catch(err){
+    console.error('cards.json:',err);
+    const p=document.createElement('p'); p.className='grid-error';
+    p.textContent=`Couldn't load cards.json (${err.message}).`;
+    grid.append(p);
+    return;
+  }
+  for(const d of entries){
+    const a=document.createElement('a');
+    const blocks=backBlocks(d), first=k=>blocks.find(([key])=>key===k)?.[1];
+    a.className='card'; a.dataset.tag=d.tag; a.href=first('button')?.url||'#'; a.setAttribute('aria-label',first('title')?plain(first('title')):'Project');
+    const art=document.createElement('div'); art.className='art';
+    const placeholder=()=>{ art.replaceChildren('Image'); art.classList.add('ph'); };
+    if(d.image){
+      const img=document.createElement('img'); img.alt=''; img.decoding='async';
+      img.addEventListener('error',placeholder,{once:true});   // file not added yet: show the placeholder
+      img.src=d.image; art.append(img);
+    }else placeholder();
+    a.append(art); grid.append(a);
+    cardData.set(a,d);
+  }
+
+  // ---------- Animation ----------
+  const cards=[...grid.querySelectorAll('.card')];
+  const filterButtons=[...document.querySelectorAll('.filters button')];
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const matches=(c,f)=>f==='all'||c.dataset.tag===f;
+  const visible=()=>cards.filter(c=>!c.hidden);
+
+  // Page load: the whole pile slaps down onto the first (top-left) grid cell, squashes slightly on impact,
+  // rests for a beat, then springs out from under the top card to each card's own cell.
+  const SLAP=200, SETTLE=140, HOLD=80, FAN=360, FAN_GAP=24, LIFT=36;
+  // Filter change: the shown cards fan back into the pile, then the pile fans out as the new set.
+  // PULL_OUT and PLACE time the new top card sliding out from under the pile and being put on top.
+  const GATHER=220, GATHER_GAP=18, PILE_PAUSE=90, FADE_UNDER=160, PULL_OUT=100, PLACE=140;
+  const SLAP_IN='cubic-bezier(.55,0,1,.45)', SLAP_OUT='cubic-bezier(.2,.8,.3,1)', GATHER_EASE='cubic-bezier(.55,0,.1,1)';
+  // A damped spring (damping z, stiffness wn over the animation's length) as a CSS linear() curve, or `fallback`
+  // in browsers without linear().
+  const springEase=(z,wn,fallback)=>CSS.supports('animation-timing-function','linear(0, 1)')
+    ? 'linear('+Array.from({length:41},(_,k)=>{
+        if(k===40) return 1;
+        const u=k/40, wd=wn*Math.sqrt(1-z*z);
+        return +(1-Math.exp(-z*wn*u)*(Math.cos(wd*u)+z*wn/wd*Math.sin(wd*u))).toFixed(4);
+      }).join(',')+')'
+    : fallback;
+  // Fan easing: a lightly damped spring that reaches the cell fast, overshoots about 8% and settles.
+  const FAN_EASE=springEase(.62,9.68,'cubic-bezier(.2,1.35,.4,1)');
+  // Each card keeps the same small tilt in every pile, so the pile looks hand-stacked and consistent.
+  const tilt=c=>{const i=cards.indexOf(c);return ((i*47)%7-3)*1.3;};
+  const at=(dx,dy,r=0,k=1)=>`translate(${dx}px,${dy}px) rotate(${r}deg) scale(${k})`;
+
+  let running=[], ghosts=[];
+  const stop=()=>{running.forEach(a=>a.cancel());running=[];ghosts.forEach(g=>g.remove());ghosts=[];};
+  const settled=()=>{const mine=running;return Promise.all(mine.map(a=>a.finished)).then(()=>running===mine,()=>false);};
+  // Animates through [time in ms, keyframe] steps; the last step's time is the length.
+  function play(el,steps,fill='none'){
+    const T=steps[steps.length-1][0];
+    return el.animate(steps.map(([t,k])=>({offset:t/T,...k})),{duration:T,fill});
+  }
+
+  function openingDeal(list){
+    if(narrow.matches) return stackDeal(list);
+    stop();
+    if(reduceMotion||!list.length) return;
+    const n=list.length, gridRect=grid.getBoundingClientRect(), rects=new Map(list.map(c=>[c,c.getBoundingClientRect()]));
+    const home=rects.get(list[0]), landed=SLAP+SETTLE;
+    running=list.map((c,i)=>{
+      const r=rects.get(c), hx=home.left-r.left, hy=home.top-r.top, t=tilt(c), fanAt=landed+HOLD+i*FAN_GAP;
+      const above=at(hx,hy-LIFT,t,1.12), pile=at(hx,hy,t);   // starts raised and closer to the viewer
+      c.style.zIndex=n-i;                                    // first card on top of the pile
+      return play(c,[
+        [0,{transform:above,opacity:0,easing:SLAP_IN}],
+        [SLAP,{transform:at(hx,hy,t,.97),opacity:1,easing:SLAP_OUT}],   // impact squash, then spring back
+        [landed,{transform:pile,opacity:1}],
+        [fanAt,{transform:pile,opacity:1,easing:FAN_EASE}],
+        [fanAt+FAN,{transform:'none',opacity:1}],
+      ]);
+    });
+    // Sound plays only if the browser already allows it (e.g. the visitor clicked through from another page here).
+    setupAudio();
+    if(soundOn()){
+      const t0=ctx.currentTime;
+      sound.slap(t0+SLAP/1000,panOf(home,gridRect));
+      sound.fan(fanCues(t0,list,rects,gridRect,(c,i)=>landed+HOLD+i*FAN_GAP));
+    }
+    settled().then(ok=>{if(ok) list.forEach(c=>c.style.zIndex='');});
+  }
+
+  // A card leaving the grid drops out of the layout as soon as the filter applies, so it does its
+  // part of the animation as a copy laid over its old cell.
+  function ghostOf(c,rect,gridRect,z){
+    const g=c.cloneNode(true);
+    g.removeAttribute('href'); g.setAttribute('aria-hidden','true'); g.tabIndex=-1;
+    Object.assign(g.style,{position:'absolute',margin:'0',pointerEvents:'none',zIndex:z,
+      left:`${rect.left-gridRect.left}px`,top:`${rect.top-gridRect.top}px`,width:`${c.offsetWidth}px`,height:`${c.offsetHeight}px`});
+    grid.append(g); ghosts.push(g);
+    return g;
+  }
+
+  // A filter change that shortens the page while scrolled near the bottom would make the browser jump up to
+  // the new bottom. Instead the scroll moves to the new bottom straight away while the page content is shifted
+  // to stay exactly where it was, then the content snaps up into place on a stiff spring with a slight overshoot.
+  // The slide is a transform animation like the cards' own, so it runs on the same clock and the pile stays
+  // lined up. Past the top of the page the overshoot shows as the page dipping down (rubber band).
+  const pageEl=document.querySelector('.wrap');
+  const SLIDE=250, SLIDE_BOUNCE=10;   // length in ms; the most pixels it overshoots by
+  const springStep=(u,z,wn)=>{const wd=wn*Math.sqrt(1-z*z);return 1-Math.exp(-z*wn*u)*(Math.cos(wd*u)+z*wn/wd*Math.sin(wd*u));};
+  const SLIDE_Z=.75, SLIDE_WN=8.5, SLIDE_OVER=Math.exp(-Math.PI*SLIDE_Z/Math.sqrt(1-SLIDE_Z**2));   // overshoot about 3%
+  let slideAnim=null;
+  // Where the content currently sits relative to its resting place (mid-slide), and stop the slide there.
+  function haltSlide(){
+    if(!slideAnim) return 0;
+    const y=new DOMMatrixReadOnly(getComputedStyle(pageEl).transform).m42;
+    slideAnim.cancel(); slideAnim=null;
+    return y;
+  }
+  // Content starts `from` px from its resting place (negative = above it) and springs back to 0.
+  function slideFrom(from){
+    if(Math.abs(from)<1) return;
+    const squash=from<0?Math.min(1,SLIDE_BOUNCE/(SLIDE_OVER*-from)):1;   // long slides overshoot by SLIDE_BOUNCE at most
+    const frames=Array.from({length:49},(_,i)=>{
+      const k=i===48?1:springStep(i/48,SLIDE_Z,SLIDE_WN), y=k<=1?from*(1-k):-from*(k-1)*squash;
+      return {transform:`translateY(${y.toFixed(2)}px)`};
+    });
+    slideAnim=pageEl.animate(frames,{duration:SLIDE,easing:'linear'});
+    slideAnim.finished.then(()=>{slideAnim=null;},()=>{});
+  }
+
+  // Filter change, handled like a physical pile so the card on top of it never swaps in place.
+  // The shown cards fan back onto the top-left cell, farthest first, sliding under the top card, while
+  // cards coming in are slipped in under the pile out of sight. Then:
+  //  - If the card that will lead the filtered grid is showing, it goes in last and lands on top.
+  //  - If it isn't (e.g. Research <-> Fun), it starts at the bottom of the pile and, while the others are
+  //    still gathering, slides out past the pile's left side and is placed back on top.
+  // Leaving cards then fade out underneath, and the pile springs out from under the top card.
+  function refilter(f){
+    if(narrow.matches) return stackRefilter(f);
+    stop();
+    const shift=haltSlide();          // content offset if a slide was still running
+    cards.forEach(c=>c.style.zIndex='');
+    const before=visible(), after=cards.filter(c=>matches(c,f)), top=after[0];
+    if(reduceMotion||!before.length||!after.length){cards.forEach(c=>c.hidden=!matches(c,f));return;}
+
+    const topShowing=before.includes(top);
+    const incoming=after.filter(c=>!before.includes(c)), leaving=before.filter(c=>!after.includes(c));
+    const pileOrder=topShowing                                // top of the pile first (before any card is pulled)
+      ? [top,...before.filter(c=>c!==top),...incoming]
+      : [...before,...incoming.filter(c=>c!==top),top];
+    const z=c=>pileOrder.length-pileOrder.indexOf(c);
+
+    // Measure the old layout, switch to the filtered one, measure again. All before the next paint.
+    // Rects are in page coordinates, so they stay valid when the scroll position changes below.
+    const box=el=>{const r=el.getBoundingClientRect();return {left:r.left+scrollX,top:r.top+scrollY,width:r.width,height:r.height};};
+    const gridRect=box(grid);
+    const old=new Map(before.map(c=>[c,box(c)]));
+    const home=old.get(before[0]);                           // first cell: the same in both layouts
+    const ghost=new Map(leaving.map(c=>[c,ghostOf(c,old.get(c),gridRect,z(c))]));
+    const y0=scrollY;
+    cards.forEach(c=>c.hidden=!matches(c,f));
+    after.forEach(c=>c.style.zIndex=z(c));
+    const now=new Map(after.map(c=>[c,box(c)]));
+    // If the page got shorter than the scroll position, move the scroll to the new bottom now and slide the
+    // content up to it. The page's height comes from its layout box: the leaving cards' copies overflow it.
+    const newBottom=Math.max(0,pageEl.getBoundingClientRect().bottom+scrollY-innerHeight);
+    const to=Math.min(y0,newBottom);
+    if(to!==scrollY) scrollTo(0,to);
+    slideFrom(shift-(y0-to));
+
+    // Timing
+    const gatherOrder=before.filter(c=>c!==top).reverse();
+    if(topShowing) gatherOrder.push(top);
+    const gatherAt=c=>gatherOrder.indexOf(c)*GATHER_GAP;
+    const gathered=(gatherOrder.length-1)*GATHER_GAP+GATHER;
+    // The new top card's pull runs during the gather, timed to land on top as the last card tucks in.
+    const pullAt=Math.max(60,gathered-PULL_OUT-PLACE), clear=pullAt+PULL_OUT;
+    const pileReady=topShowing?gathered:Math.max(gathered,clear+PLACE);
+    const fanAt=c=>pileReady+PILE_PAUSE+after.indexOf(c)*FAN_GAP;
+    const toHome=r=>[home.left-r.left,home.top-r.top];
+
+    const anims=[];
+    // Staying cards: from their old cell into the pile, then out to their new cell.
+    before.filter(c=>after.includes(c)).forEach(c=>{
+      const o=old.get(c), n=now.get(c), [hx,hy]=toHome(n), g=gatherAt(c), fa=fanAt(c);
+      const from=at(o.left-n.left,o.top-n.top), pile=at(hx,hy,tilt(c));
+      anims.push(play(c,[[0,{transform:from}],[g,{transform:from,easing:GATHER_EASE}],[g+GATHER,{transform:pile}],
+                         [fa,{transform:pile,easing:FAN_EASE}],[fa+FAN,{transform:'none'}]]));
+    });
+    // Leaving cards: into the pile, then fade out once covered.
+    leaving.forEach(c=>{
+      const [hx,hy]=toHome(old.get(c)), g=gatherAt(c), pile=at(hx,hy,tilt(c));
+      anims.push(play(ghost.get(c),[[0,{transform:at(0,0),opacity:1}],[g,{transform:at(0,0),opacity:1,easing:GATHER_EASE}],
+                                    [g+GATHER,{transform:pile,opacity:1}],[pileReady,{transform:pile,opacity:1}],
+                                    [pileReady+FADE_UNDER,{transform:pile,opacity:0}]],'forwards'));
+    });
+    // Incoming cards: slipped in under the pile (fading in while hidden), then fanned out.
+    incoming.filter(c=>c!==top||topShowing).forEach(c=>{
+      const [hx,hy]=toHome(now.get(c)), pile=at(hx,hy,tilt(c)), fa=fanAt(c);
+      anims.push(play(c,[[0,{transform:pile,opacity:0}],[gathered,{transform:pile,opacity:1}],
+                         [fa,{transform:pile,opacity:1,easing:FAN_EASE}],[fa+FAN,{transform:'none',opacity:1}]]));
+    });
+    // New top card that wasn't showing: from the bottom of the pile, out past its left side until clear of it,
+    // then (now above everything) lifted slightly and set down on top. It already sits in the first cell.
+    if(!topShowing){
+      const t=tilt(top), w=home.width, low=0, high=pileOrder.length+1, fa=fanAt(top);
+      const pile=at(0,0,t), out=at(-w*1.08,6,t*.4), lifted=at(-w*.35,-4,t*.8,1.03);
+      anims.push(play(top,[
+        [0,{transform:pile,opacity:0,zIndex:low}],
+        [Math.min(45,pullAt),{transform:pile,opacity:1,zIndex:low}],   // fades in while hidden under the pile
+        [pullAt,{transform:pile,opacity:1,zIndex:low,easing:'cubic-bezier(.25,.8,.35,1)'}],
+        [clear,{transform:out,opacity:1,zIndex:low}],
+        [clear+1,{transform:out,opacity:1,zIndex:high,easing:'cubic-bezier(.4,0,.6,1)'}],
+        [clear+PLACE*.55,{transform:lifted,opacity:1,zIndex:high,easing:'cubic-bezier(.3,0,.3,1)'}],
+        [clear+PLACE,{transform:pile,opacity:1,zIndex:high}],         // later arrivals tuck in under it
+        [fa,{transform:pile,opacity:1,zIndex:high,easing:FAN_EASE}],
+        [fa+FAN,{transform:'none',opacity:1,zIndex:high}],
+      ]));
+    }
+
+    if(soundOn()){
+      const t0=ctx.currentTime, hp=panOf(home,gridRect);
+      sound.unfan(gatherOrder.map(c=>{const t=t0+gatherAt(c)/1000;return {t,arrive:t+GATHER*.85/1000,pan:panOf(old.get(c),gridRect),pan1:hp};}),
+                  t0+gathered/1000);
+      if(!topShowing) sound.pull(t0+pullAt/1000,t0+clear/1000,t0+(clear+PLACE)/1000,hp,panOf({left:home.left-home.width*1.08,width:home.width},gridRect));
+      sound.fan(fanCues(t0,after,now,gridRect,c=>fanAt(c)));
+    }
+
+    running=anims;
+    settled().then(ok=>{
+      if(!ok) return;
+      after.forEach(c=>c.style.zIndex='');
+      ghosts.forEach(g=>g.remove()); ghosts=[];
+    });
+  }
+
+  // The pill behind the pressed filter: a stiff spring, there in about 0.1s with a ~7% overshoot.
+  const filtersEl=document.querySelector('.filters'), pill=filtersEl.querySelector('.filter-pill');
+  filtersEl.style.setProperty('--pill-ease',springEase(.65,11,'cubic-bezier(.25,1.25,.5,1)'));
+  function placePill(animate){
+    const b=filterButtons.find(x=>x.getAttribute('aria-pressed')==='true');
+    if(!animate) pill.style.transition='none';
+    pill.style.transform=`translateX(${b.offsetLeft}px)`; pill.style.width=`${b.offsetWidth}px`;
+    if(!animate){ pill.offsetWidth; pill.style.transition=''; }   // apply the jump before turning the spring back on
+  }
+  new ResizeObserver(()=>placePill(false)).observe(filtersEl);    // first placement, and again when the font loads
+
+  let current='all';
+  filterButtons.forEach(b=>{
+    const f=b.dataset.filter;
+    b.addEventListener('click',async()=>{
+      if(f===current) return;
+      const from=filterButtons.findIndex(x=>x.dataset.filter===current), to=filterButtons.indexOf(b);
+      current=f;
+      filterButtons.forEach(x=>x.setAttribute('aria-pressed',x===b));
+      placePill(true);
+      await unlock();                                  // so sound and motion start together
+      if(soundOn()) sound.pill(ctx.currentTime+.005,from,to);
+      if(current===f) refilter(f);
+    });
+  });
+
+  // ---------- Card pick-up ----------
+  // Tapping a card picks it up: it lifts off its slot, flips over and grows to fill most of the screen,
+  // showing its back (the card's "back" from cards.json). Its orange button either
+  // grows the card to fill the screen and opens the project's page, or opens an outside site in a new tab.
+  // Closing (the round button at the bottom left, a click on the backdrop, or Esc) flips it back into its slot.
+  const lift=document.querySelector('.lift'), flipper=lift.querySelector('.flipper'), front=lift.querySelector('.front');
+  const backFace=lift.querySelector('.back'), backInner=lift.querySelector('.back-inner'), backdrop=lift.querySelector('.lift-backdrop');
+  const pageWrap=document.querySelector('.wrap');
+  const OPEN=640, CLOSE=560, GROW=380, IN_HAND='translate(0px,0px) scale(1,1) rotateY(180deg)';
+  let held=null, liftAnims=[];
+  const modified=e=>e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey;
+
+  // In-hand size and position: the card's own proportions, scaled up to nearly fill the viewport (height capped at 900px).
+  // It's never narrower than LIFT_MIN_W (about its width in a full-screen browser on a 14" MacBook, ~568px)
+  // unless the window is narrower than that plus the side margins. If that makes it taller than the window, the
+  // card sits near the top and the layer scrolls.
+  // Phones (the stack layout): the card fills the screen instead, growing out of its slot like a sheet.
+  const LIFT_MIN_W=568, CARD_RADIUS=12;
+  const liftScroll=lift.querySelector('.lift-scroll'), liftSpacer=lift.querySelector('.lift-spacer');
+  function liftTarget(card){
+    if(narrow.matches) return {W:innerWidth,H:innerHeight,g:0,left:0,top:0,full:true};
+    const r=card.getBoundingClientRect(), ratio=r.width/r.height, g=32;
+    const W=Math.min(Math.max(Math.min(innerHeight-2*g,900)*ratio,LIFT_MIN_W),innerWidth-2*g), H=W/ratio;
+    return {W,H,g,left:(innerWidth-W)/2,top:H+2*g>innerHeight?g:(innerHeight-H)/2,full:false};
+  }
+  function placeFlipper(t){
+    Object.assign(flipper.style,{left:`${t.left}px`,top:`${t.top}px`,width:`${t.W}px`,height:`${t.H}px`});
+    liftSpacer.style.top=`${t.top+t.H+t.g-1}px`;                 // room under the card when the layer scrolls
+    lift.classList.toggle('full',t.full);
+  }
+  // Flipper transforms that sit it exactly over the card's slot, and just lifted off it. Full screen, the flipper
+  // is a different shape from the card: it's scaled to the card's width and clipped (`clip`, for the back face)
+  // to a card-shaped window at its top, so the back's image and title show first as it grows.
+  function slotPoses(card,t){
+    const r=card.getBoundingClientRect(), st=liftScroll.scrollTop;   // the card's on-screen slot vs. the flipper's
+    const s=r.width/t.W, sy=t.full?s:r.height/t.H, h=r.height/s;     // h: the card's height in flipper units
+    const wy=t.full?(h-t.H)/2:0;                                     // window centre vs. flipper centre, unscaled
+    const dx=r.left+r.width/2-(t.left+t.W/2), dy=r.top+r.height/2-(t.top-st+t.H/2)-wy*s;
+    return {r,s,full:t.full,
+            slot:`translate(${dx}px,${dy}px) scale(${s},${sy}) rotateY(0deg)`,
+            raised:`translate(${dx}px,${dy-14-wy*s*.06}px) scale(${s*1.06},${sy*1.06}) rotateY(-8deg)`,
+            clip:`inset(0px 0px ${Math.max(0,t.H-h)}px 0px round ${CARD_RADIUS/s}px)`};
+  }
+  const NO_CLIP='inset(0px 0px 0px 0px round 0px)';
+
+  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+  const filled=v=>v!=null&&String(v).trim()!=='';
+  function makeButton({label,url}){
+    url=filled(url)?String(url):'';
+    const external=/^https?:/.test(url), text=filled(label)?label:external?'Visit site ↗':'Open →';
+    const inner=el('span'); inner.append(rich(text));   // one flex item, so spaces around bold/italic survive
+    if(!url){
+      const b=el('span','back-button'); b.append(inner); b.setAttribute('aria-disabled','true');
+      b.addEventListener('click',()=>{ if(soundOn()) sound.press(ctx.currentTime,.6); });
+      return b;
+    }
+    const b=el('a','back-button'); b.append(inner); b.href=url;
+    b.addEventListener('click',()=>{ if(soundOn()) sound.go(ctx.currentTime); });
+    if(external){ b.target='_blank'; b.rel='noopener'; }
+    else b.addEventListener('click',e=>{ if(modified(e)) return; e.preventDefault(); goFullPage(url); });
+    return b;
+  }
+  // Fade the bottom of the back's content only while some of it is still out of view below.
+  const backContent=lift.querySelector('.back-content');
+  const updateFade=()=>backContent.classList.toggle('more',backContent.scrollTop+backContent.clientHeight<backContent.scrollHeight-2);
+  backContent.addEventListener('scroll',updateFade,{passive:true});
+  backContent.addEventListener('load',updateFade,true);          // images arriving change the height
+  new ResizeObserver(updateFade).observe(backContent);
+  const closeButton=document.createElement('button');
+  closeButton.type='button'; closeButton.className='back-close'; closeButton.setAttribute('aria-label','Put the card back');
+  closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+  closeButton.addEventListener('click',()=>{ if(soundOn()) sound.press(ctx.currentTime); closeCard(); });
+  function fillBack(card){
+    const blocks=backBlocks(cardData.get(card));
+    // buttons at the very end go in the pinned bottom row; everything else flows in order
+    let end=blocks.length; while(end>0&&blocks[end-1][0]==='button') end--;
+    const content=lift.querySelector('.back-content'), cta=lift.querySelector('.back-cta');
+    let named=false;
+    content.replaceChildren(...blocks.slice(0,end).map(([k,v,o])=>sized(block(k,v),o)));
+    // pinned buttons: left-aligned ones together on the left, the rest together on the right (or centred)
+    const pinned=blocks.slice(end).map(([,v,o])=>sized(makeButton(v),o));
+    // Row: put-back button, then left-aligned buttons, then the rest on the right (or centred).
+    const lefts=pinned.filter(b=>b.dataset.align==='left'), rest=pinned.filter(b=>b.dataset.align!=='left');
+    const gap=()=>{ const sp=el('span'); sp.style.flex='1'; return sp; };
+    const centred=rest.length>0&&rest.every(b=>b.dataset.align==='center');
+    backContent.scrollTop=0; requestAnimationFrame(updateFade);
+    cta.replaceChildren(closeButton,...lefts,gap(),...rest,...(centred?[gap()]:[]));
+    if(named) flipper.setAttribute('aria-labelledby','lift-title'); else flipper.removeAttribute('aria-labelledby');
+    flipper.setAttribute('aria-label',card.getAttribute('aria-label'));
+    // "size": font size in px for that block's text. "align": left, right, center or justify.
+    // "lineSpacing": line height as a multiple of the font size.
+    function sized(e,o){
+      const btn=e.classList.contains('back-button'), row=e.classList.contains('back-row'), t=row?e.firstChild:e;
+      const n=Number(o.size);
+      if(o.size!=null&&Number.isFinite(n)&&n>0){ t.style.fontSize=n+'px'; if(t.tagName==='H2') t.style.lineHeight='1.1'; }
+      const ls=Number(o.lineSpacing);
+      if(o.lineSpacing!=null&&Number.isFinite(ls)&&ls>0) t.style.lineHeight=String(ls);
+      const a={justified:'justify'}[o.align]??o.align;
+      if(['left','right','center','justify'].includes(a)){
+        if(row) e.style.justifyContent={left:'flex-start',right:'flex-end',center:'center'}[a]??'flex-end';
+        else if(btn) e.dataset.align=a;   // pinned buttons: arranged as a group below
+        else e.style.textAlign=a;
+      }
+      return e;
+    }
+    function block(k,v){
+      if(k==='image'){ const img=el('img','back-image'); img.alt=''; img.decoding='async'; img.src=v; return img; }
+      if(k==='title'){
+        const h=el('h2'); h.append(rich(v)); h.classList.toggle('long',plain(v).length>32);
+        if(!named){ h.id='lift-title'; named=true; }
+        return h;
+      }
+      if(k==='subtitle'){ const p=el('p','back-subtitle'); p.append(rich(v)); return p; }
+      if(k==='space'){ const sp=el('div','back-space'); const n=Number(v); sp.style.setProperty('--n',Number.isFinite(n)?Math.max(0,n):1); sp.setAttribute('aria-hidden','true'); return sp; }
+      if(k==='text'){ const d=el('div','back-body'); d.append(...[].concat(v).filter(filled).map(t=>{ const p=el('p'); p.append(rich(t)); return p; })); return d; }
+      const row=el('div','back-row'); row.append(makeButton(v)); return row;
+    }
+  }
+
+  function openCard(card){
+    held=card;
+    fillBack(card);
+    liftScroll.scrollTop=0;
+    const t=liftTarget(card); placeFlipper(t);
+    const {r,s,slot,raised,clip}=slotPoses(card,t);
+    // Front face: a copy of the card at its real size, scaled up to the face so it looks exact while in the slot.
+    const copy=card.cloneNode(true);
+    copy.removeAttribute('href'); copy.setAttribute('aria-hidden','true');
+    copy.style.cssText=`width:${r.width}px;height:${r.height}px;transform:scale(${1/s},${t.full?1/s:t.H/r.height})`;
+    front.replaceChildren(copy);
+    flipper.style.transform=IN_HAND;
+    lift.hidden=false; card.style.visibility='hidden';
+    pageWrap.inert=true; document.documentElement.style.overflow='hidden';
+    const travel=t.full?'cubic-bezier(.25,1,.35,1)':'cubic-bezier(.25,1.08,.35,1)';   // no overshoot past the screen edges
+    liftAnims=reduceMotion
+      ? [flipper.animate([{opacity:0},{opacity:1}],{duration:180}),backdrop.animate([{opacity:0},{opacity:1}],{duration:180})]
+      : [flipper.animate([
+           {offset:0,transform:slot,easing:'cubic-bezier(.3,.7,.4,1)'},          // lift off the slot, tipping toward you
+           {offset:.2,transform:raised,easing:travel},                           // flip over while travelling to the centre
+           {offset:1,transform:IN_HAND}],{duration:OPEN}),
+         backdrop.animate([{opacity:0},{opacity:1}],{duration:OPEN*.6,easing:'ease-out'})];
+    if(t.full&&!reduceMotion)                                // ...and the card-shaped window opens out to the whole screen
+      liftAnims.push(backFace.animate([{offset:0,clipPath:clip},{offset:.2,clipPath:clip,easing:travel},{offset:1,clipPath:NO_CLIP}],{duration:OPEN}));
+    if(soundOn()) sound.pickUp(ctx.currentTime,panOf(r,grid.getBoundingClientRect()));
+    flipper.focus({preventScroll:true});   // closes with Esc or a click on the backdrop
+  }
+
+  function closeCard(){
+    if(!held) return;
+    const card=held, {r,slot,raised,clip,full}=slotPoses(card,liftTarget(card));
+    held=null;
+    liftAnims.forEach(a=>a.cancel());
+    liftAnims=reduceMotion
+      ? [flipper.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'}),backdrop.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'})]
+      : [flipper.animate([
+           {offset:0,transform:IN_HAND,easing:'cubic-bezier(.45,0,.2,1)'},
+           {offset:.82,transform:raised,easing:'cubic-bezier(.3,0,.4,1)'},      // flipped back, hovering over the slot
+           {offset:1,transform:slot}],{duration:CLOSE,fill:'forwards'}),         // set down
+         backdrop.animate([{opacity:1},{opacity:0}],{duration:CLOSE,easing:'ease-in',fill:'forwards'})];
+    if(full&&!reduceMotion)
+      liftAnims.push(backFace.animate([{offset:0,clipPath:NO_CLIP,easing:'cubic-bezier(.45,0,.2,1)'},{offset:.82,clipPath:clip},{offset:1,clipPath:clip}],
+                                      {duration:CLOSE,fill:'forwards'}));
+    if(soundOn()) sound.putDown(ctx.currentTime+.03,panOf(r,grid.getBoundingClientRect()));
+    Promise.all(liftAnims.map(a=>a.finished)).then(()=>resetLift(card),()=>{});
+  }
+
+  function resetLift(card){
+    liftAnims.forEach(a=>a.cancel()); liftAnims=[];
+    held=null; lift.hidden=true; front.replaceChildren();
+    pageWrap.inert=false; document.documentElement.style.overflow='';
+    if(card){ card.style.visibility=''; card.focus({preventScroll:true}); }
+  }
+
+  // Full page: the back's content fades, the card surface grows to fill the screen, then the page loads.
+  function goFullPage(href){
+    if(reduceMotion){ location.href=href; return; }
+    const r=flipper.getBoundingClientRect();
+    const sx=innerWidth/r.width, sy=innerHeight/r.height, dx=innerWidth/2-(r.left+r.width/2), dy=innerHeight/2-(r.top+r.height/2);
+    const grow=flipper.animate([{transform:IN_HAND},{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy}) rotateY(180deg)`}],
+                               {duration:GROW,delay:80,easing:'cubic-bezier(.6,0,.2,1)',fill:'forwards'});
+    liftAnims.push(grow,
+      backInner.animate([{opacity:1},{opacity:0}],{duration:140,fill:'forwards'}),
+      backFace.animate([{borderRadius:getComputedStyle(backFace).borderTopLeftRadius},{borderRadius:'0px'}],{duration:GROW,delay:80,fill:'forwards'}));
+    if(soundOn()) sound.expand(ctx.currentTime);
+    grow.finished.then(()=>{ location.href=href; },()=>{});
+  }
+
+  cards.forEach(c=>c.addEventListener('click',e=>{
+    if(modified(e)) return;                            // cmd/ctrl/middle-click still open the link directly
+    e.preventDefault();
+    if(held||running.some(a=>a.playState==='running')) return;   // not mid-deal
+    openCard(c);
+  }));
+  // Hover sound as a card lifts under the pointer (mouse and pen only; touch has no hover). Skipped while a card
+  // is held or the cards are dealing, and limited to one every 45ms so a fast sweep doesn't pile up.
+  let lastHover=0;
+  cards.forEach(c=>c.addEventListener('pointerenter',e=>{
+    if(e.pointerType==='touch'||!soundOn()||held||running.some(a=>a.playState==='running')) return;
+    const now=performance.now();
+    if(now-lastHover<45) return;
+    lastHover=now;
+    sound.hover(ctx.currentTime+.005,panOf(c.getBoundingClientRect(),grid.getBoundingClientRect()));
+  }));
+  backdrop.addEventListener('click',closeCard);
+  liftScroll.addEventListener('click',e=>{ if(e.target===liftScroll) closeCard(); });   // the area around the card
+  addEventListener('keydown',e=>{ if(e.key==='Escape'&&held) closeCard(); });
+  addEventListener('resize',()=>{ if(held) placeFlipper(liftTarget(held)); });
+  // Coming back with the browser's Back button after opening a full page: put the card back in its slot.
+  addEventListener('pageshow',e=>{ if(e.persisted&&!lift.hidden) resetLift(held||cards.find(c=>c.style.visibility==='hidden')); });
+
+  // ---------- Phone card stack ----------
+  // Under 640px the cards are one centred stack (see the CSS), the current card on top and the rest under it at
+  // their usual pile tilts. Swiping left flicks the top card off the left edge; swiping right pulls the last
+  // flicked card back on. A filter change slides the cards that don't belong off to the left, then slides the new
+  // set's missing cards (flicked away earlier, or not shown before) back on from the left.
+  // Each card's resting pose is written to its inline style; animations run from where it is to that pose.
+  const dotsEl=document.querySelector('.dots');
+  const stack={index:0,drag:null,dragged:false,anims:[]};
+  const FLICK_EASE='cubic-bezier(.25,.6,.3,1)', LAND_EASE=springEase(.7,10,'cubic-bezier(.2,1.2,.4,1)');
+  const TOP=at(0,0,0);
+  const cardW=()=>visible()[0]?.offsetWidth||300;
+  const offX=()=>-(innerWidth/2+cardW()/2+40);                     // far enough left to be fully off screen
+  const OFF=()=>at(offX(),30,-16);
+  const UNDER=c=>at(0,0,tilt(c));
+  const restOf=(c,list,i)=>{const k=list.indexOf(c)-i;return k<0?OFF():k===0?TOP:UNDER(c);};
+  // Put every shown card at its resting pose for top card `i` (no animation). Cards flicked away are hidden.
+  function stackApply(list=visible(),i=stack.index){
+    list.forEach((c,p)=>{ c.style.transform=restOf(c,list,i); c.style.zIndex=String(cards.length-cards.indexOf(c));
+                          c.style.visibility=p<i?'hidden':''; c.style.opacity=''; });
+  }
+  function stackClear(){ cards.forEach(c=>{ c.style.transform=''; c.style.zIndex=''; c.style.visibility=''; c.style.opacity=''; }); }
+  function stackStopAnims(){ stack.anims.forEach(a=>a.cancel()); stack.anims=[]; }
+  // Animate c from `from` to `to` and leave `to` as its pose. `fill:backwards` holds `from` during a delay.
+  function glide(c,from,to,opts){
+    c.style.transform=to;
+    const a=c.animate([{transform:from},{transform:to}],{fill:'backwards',...opts});
+    stack.anims.push(a);
+    a.finished.then(()=>{ stack.anims=stack.anims.filter(x=>x!==a); },()=>{});
+    return a;
+  }
+  const hideIfGone=c=>()=>{ if(visible().indexOf(c)<stack.index) c.style.visibility='hidden'; };
+  function stackDots(){ [...dotsEl.children].forEach((d,i)=>d.classList.toggle('on',i===stack.index)); }
+  function stackBuildDots(){
+    dotsEl.replaceChildren(...visible().map((c,i)=>{
+      const b=document.createElement('button'); b.type='button'; b.tabIndex=-1;
+      b.addEventListener('click',()=>{ if(!busy()&&!stack.drag) stackGoTo(i); });
+      return b;
+    }));
+    stackDots();
+  }
+  const busy=()=>held||running.some(a=>a.playState==='running');
+
+  // Move to top card `target`, flicking cards away or pulling them back one after another.
+  // Returns how long it takes (ms).
+  function stackGoTo(target,{gap=55,dur=300}={}){
+    const list=visible(); target=Math.max(0,Math.min(list.length-1,target));
+    const i0=stack.index; if(target===i0) return 0;
+    stack.index=target; stackDots();
+    const t0=soundOn()?ctx.currentTime:0;
+    if(target>i0){
+      for(let j=i0;j<target;j++){
+        const c=list[j], d=(j-i0)*gap, from=c.style.transform;
+        glide(c,from,OFF(),{duration:dur,delay:d,easing:FLICK_EASE}).finished.then(hideIfGone(c),()=>{});
+        if(t0) sound.flick(t0+d/1000);
+      }
+      const top=list[target], d=(target-i0-1)*gap+80;
+      glide(top,top.style.transform,TOP,{duration:dur,delay:d,easing:LAND_EASE});
+      return d+dur;
+    }
+    const old=list[i0];
+    glide(old,old.style.transform,UNDER(old),{duration:dur,easing:'ease-out'});
+    for(let j=i0-1;j>=target;j--){
+      const c=list[j], d=(i0-1-j)*gap; c.style.visibility='';
+      glide(c,OFF(),j===target?TOP:UNDER(c),{duration:dur+40,delay:d,easing:LAND_EASE});
+      if(t0) sound.pullIn(t0+d/1000,t0+(d+dur*.7)/1000);
+    }
+    return (i0-1-target)*gap+dur+40;
+  }
+
+  // Page load: the pile slaps down in the middle, rests a beat, and the top card straightens up.
+  function stackDeal(list){
+    stop(); stackStopAnims();
+    stack.index=0; stackApply(list,0); stackBuildDots();
+    if(reduceMotion||!list.length) return;
+    const landed=SLAP+SETTLE, up=landed+HOLD+40;
+    running=list.map((c,p)=>{
+      const t=tilt(c), steps=[
+        [0,{transform:at(0,-LIFT,t,1.12),opacity:0,easing:SLAP_IN}],
+        [SLAP,{transform:at(0,0,t,.97),opacity:1,easing:SLAP_OUT}],
+        [landed,{transform:at(0,0,t),opacity:1}]];
+      if(p===0) steps.push([up,{transform:at(0,0,t),opacity:1,easing:LAND_EASE}],[up+300,{transform:TOP,opacity:1}]);
+      else steps.push([up+300,{transform:at(0,0,t),opacity:1}]);
+      return play(c,steps);
+    });
+    setupAudio();
+    if(soundOn()){ const t0=ctx.currentTime; sound.slap(t0+SLAP/1000,0); tick(t0+(up+120)/1000,0,.3); }
+  }
+
+  // Filter change. Cards on the stack that don't belong to the new filter slide off to the left one after another,
+  // from the top down, as if flicked. Then every card of the new set that isn't on the stack (flicked away earlier,
+  // or not shown before) slides back on from the left, deepest first, so the new first card lands on top last.
+  // Cards keep their layer (their place in the whole deck) throughout, so each one tucks in at its own depth.
+  const OUT_GAP=45, OUT=300, IN_GAP=55, IN=340;
+  function stackRefilter(f){
+    const before=visible(), after=cards.filter(c=>matches(c,f));
+    const pose=new Map(before.map(c=>[c,getComputedStyle(c).transform]));   // where each card is right now
+    stop(); stackStopAnims(); stack.drag=null;
+    if(reduceMotion||!before.length||!after.length){
+      cards.forEach(c=>c.hidden=!matches(c,f)); stack.index=0; stackApply(); stackBuildDots(); return;
+    }
+    const onStack=before.slice(stack.index), oldTop=onStack[0], T=after[0];
+    const leaving=onStack.filter(c=>!after.includes(c));                 // top first
+    const arriving=after.filter(c=>!onStack.includes(c)).reverse();      // deepest first
+    const ghost=new Map(leaving.map(c=>{ const g=stackGhost(c); g.style.transform=pose.get(c); return [c,g]; }));
+    cards.forEach(c=>c.hidden=!matches(c,f));
+    stack.index=0; stackApply(after,0); stackBuildDots();
+    const t0=soundOn()?ctx.currentTime:0, ghostAnims=[];
+    // out to the left
+    leaving.forEach((c,j)=>{
+      const d=j*OUT_GAP;
+      ghostAnims.push(ghost.get(c).animate([{transform:pose.get(c)},{transform:OFF()}],{duration:OUT,delay:d,easing:FLICK_EASE,fill:'both'}));
+      if(t0) sound.flick(t0+d/1000);
+    });
+    const back=leaving.length?(leaving.length-1)*OUT_GAP+200:0;          // returns start as the last one clears
+    // cards that stay: they settle where they belong; a new top that was already on the stack straightens up
+    // once the cards above it have gone, and the old top lies down as the returning cards come in over it
+    onStack.filter(c=>after.includes(c)).forEach(c=>{
+      const above=leaving.filter(x=>cards.indexOf(x)<cards.indexOf(c)).length;
+      const d=c===T?(above?(above-1)*OUT_GAP+80:0):c===oldTop?back:0;
+      glide(c,pose.get(c),c.style.transform,{duration:c===T?OUT:260,delay:d,easing:c===T?LAND_EASE:'ease-out'});
+    });
+    // back on from the left
+    arriving.forEach((c,j)=>{
+      const d=back+j*IN_GAP;
+      glide(c,OFF(),c.style.transform,{duration:IN,delay:d,easing:LAND_EASE});
+      if(t0) sound.pullIn(t0+d/1000,t0+(d+IN*.7)/1000);
+    });
+    if(t0&&!leaving.length&&!arriving.length) tick(t0+.02,0,.25);
+    running=[...stack.anims,...ghostAnims];                              // no swiping until it's done
+    settled().then(ok=>{ if(ok){ ghosts.forEach(g=>g.remove()); ghosts=[]; } });
+  }
+  function stackGhost(c){
+    const g=c.cloneNode(true);
+    g.removeAttribute('href'); g.setAttribute('aria-hidden','true'); g.tabIndex=-1;
+    Object.assign(g.style,{position:'absolute',margin:'0',pointerEvents:'none',left:`${c.offsetLeft}px`,top:`${c.offsetTop}px`,
+      width:`${c.offsetWidth}px`,height:`${c.offsetHeight}px`,transform:c.style.transform,zIndex:c.style.zIndex});
+    grid.append(g); ghosts.push(g);
+    return g;
+  }
+
+  // ---- swiping ----
+  function dragPose(dx){
+    const list=visible(), i=stack.index, top=list[i], next=list[i+1], prev=list[i-1], W=cardW();
+    if(next) next.style.transform=UNDER(next);
+    if(prev){ prev.style.transform=OFF(); prev.style.visibility='hidden'; }
+    top.style.transform=TOP;
+    if(dx<0){
+      if(next){ const p=Math.min(1,-dx/(W*.9)); top.style.transform=at(dx,-dx*.04,dx/W*9); next.style.transform=at(0,0,tilt(next)*(1-p)); }
+      else top.style.transform=at(dx*.25,0,dx*.25/W*6);           // last card: only gives a little
+    }else if(dx>0){
+      if(prev){ const p=Math.min(1,dx/(innerWidth*.55)); prev.style.visibility='';
+                prev.style.transform=at(offX()*(1-p),30*(1-p),-16*(1-p)); top.style.transform=at(0,0,tilt(top)*p); }
+      else top.style.transform=at(dx*.25,0,dx*.25/W*6);           // first card: only gives a little
+    }
+  }
+  grid.addEventListener('pointerdown',e=>{
+    stack.dragged=false;
+    if(!narrow.matches||busy()||(e.pointerType==='mouse'&&e.button!==0)) return;
+    stack.drag={id:e.pointerId,x0:e.clientX,y0:e.clientY,moving:false,pts:[]};
+  });
+  grid.addEventListener('pointermove',e=>{
+    const d=stack.drag; if(!d||e.pointerId!==d.id) return;
+    const dx=e.clientX-d.x0, dy=e.clientY-d.y0;
+    if(!d.moving){
+      if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){ stack.drag=null; return; }   // a vertical scroll, not a swipe
+      if(Math.abs(dx)<8) return;
+      d.moving=true; d.x0=e.clientX;                     // start from here so the card doesn't jump
+      if(stack.anims.length){ stackStopAnims(); stackApply(); }
+      grid.setPointerCapture?.(e.pointerId);
+    }
+    dragPose(e.clientX-d.x0);
+    d.pts.push([performance.now(),e.clientX]); if(d.pts.length>6) d.pts.shift();
+  });
+  function release(e){
+    const d=stack.drag; if(!d||e.pointerId!==d.id) return;
+    stack.drag=null;
+    if(!d.moving) return;
+    stack.dragged=true;                                    // the click that follows a swipe doesn't open the card
+    const dx=e.clientX-d.x0, [t0,x0]=d.pts[0]||[0,0], [t1,x1]=d.pts[d.pts.length-1]||[1,0];
+    const v=(x1-x0)/Math.max(1,t1-t0);                   // px per ms; negative = flicking left
+    const list=visible(), i=stack.index, top=list[i], next=list[i+1], prev=list[i-1], W=cardW();
+    const cancel=e.type==='pointercancel';
+    if(!cancel&&dx<0&&next&&(dx<-W*.28||(v<-.35&&dx<-30))){
+      stack.index=i+1; stackDots();
+      const dur=Math.max(180,Math.min(340,(W+innerWidth/2)/Math.max(1.2,-v)));
+      glide(top,top.style.transform,OFF(),{duration:dur,easing:FLICK_EASE}).finished.then(hideIfGone(top),()=>{});
+      glide(next,next.style.transform,TOP,{duration:dur+80,easing:LAND_EASE});
+      if(soundOn()) sound.flick(ctx.currentTime);
+    }else if(!cancel&&dx>0&&prev&&(dx>innerWidth*.2||(v>.35&&dx>30))){
+      stack.index=i-1; stackDots();
+      glide(prev,prev.style.transform,TOP,{duration:320,easing:LAND_EASE});
+      glide(top,top.style.transform,UNDER(top),{duration:260,easing:'ease-out'});
+      if(soundOn()) sound.pullIn(ctx.currentTime,ctx.currentTime+.2);
+    }else{
+      // not far or fast enough: everything springs back
+      [prev,top,next].filter(Boolean).forEach(c=>{
+        const a=glide(c,c.style.transform,restOf(c,list,i),{duration:320,easing:LAND_EASE});
+        if(c===prev) a.finished.then(hideIfGone(c),()=>{});
+      });
+    }
+  }
+  grid.addEventListener('pointerup',release);
+  grid.addEventListener('pointercancel',release);
+  // After a swipe, swallow the click; a tap anywhere on the stack (even a peeking edge) picks up the top card.
+  grid.addEventListener('click',e=>{
+    if(stack.dragged){ e.preventDefault(); e.stopPropagation(); stack.dragged=false; return; }
+    if(!narrow.matches) return;
+    const c=e.target.closest('.card'), top=visible()[stack.index];
+    if(!c||c===top||modified(e)) return;
+    e.preventDefault(); e.stopPropagation();
+    if(!busy()) openCard(top);
+  },true);
+  // Tabbing to a card brings it to the top.
+  grid.addEventListener('focusin',e=>{
+    const c=e.target.closest?.('.card'); if(!narrow.matches||!c||!c.matches(':focus-visible')) return;
+    const i=visible().indexOf(c); if(i>=0&&i!==stack.index&&!busy()) stackGoTo(i);
+  });
+  function stackLayout(){
+    if(narrow.matches){
+      stackStopAnims();
+      stack.index=Math.min(stack.index,Math.max(0,visible().length-1));
+      if(!running.some(a=>a.playState==='running')) stackApply();
+      if(dotsEl.children.length!==visible().length) stackBuildDots(); else stackDots();
+    }else{ stackStopAnims(); stackClear(); }
+  }
+  narrow.addEventListener('change',()=>{ stop(); stackLayout(); });
+  addEventListener('resize',()=>{ if(!stack.drag&&!held) stackLayout(); });
+  stackLayout();
+
+  // Opening deal: wait for the web fonts (they change card heights) so the pile lines up, but no longer than 800ms.
+  if(!reduceMotion){
+    document.documentElement.classList.add('predeal');
+    Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,800))]).then(()=>{
+      document.documentElement.classList.remove('predeal');
+      openingDeal(visible());
+    });
+  }
+})();
 </script>
 </body>
 </html>
