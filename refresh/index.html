@@ -13,6 +13,7 @@
     --bfont:"Inter",system-ui,sans-serif; --tfont:var(--bfont)}
   *{box-sizing:border-box}
   html,body{margin:0;background:#fff}
+  html{scrollbar-gutter:stable}   /* page doesn't shift sideways when scrolling is locked under a picked-up card */
   body{font:15px/1.55 var(--bfont);color:var(--fg)}
   a{color:inherit}
   .wrap{max-width:1040px;margin:0 auto;padding:56px 24px 80px}
@@ -23,8 +24,12 @@
 
   /* Intro row: photo left, name / blurb / links right */
   .intro{display:grid;grid-template-columns:200px 1fr;gap:40px;align-items:center;margin-bottom:56px}
-  .photo{width:200px;aspect-ratio:1;border-radius:var(--radius);overflow:hidden}
+  .photo{position:relative;width:200px;aspect-ratio:1;border-radius:var(--radius);overflow:hidden}
   .photo img{width:100%;height:100%;object-fit:cover;display:block}
+  /* The headshot image has no pupils; these round ones sit where the drawn ones were (measured from the
+     1254px image) and, with a mouse or trackpad, follow the cursor (see "Headshot eyes" in the script). */
+  .pupil{position:absolute;left:var(--x);top:var(--y);width:5.6%;aspect-ratio:1;border-radius:50%;background:#020202;
+         translate:calc(-50% + var(--dx,0px)) calc(-50% + var(--dy,0px))}
   h1{margin:0 0 10px;font:var(--hweight) calc(56px*var(--hscale))/1.05 var(--hfont);letter-spacing:var(--htrack)}
   .blurb{margin:0 0 18px;max-width:58ch;color:var(--fg)}
   .links{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;padding:0;list-style:none}
@@ -36,30 +41,66 @@
 
   /* Project grid */
   .grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px}
-  /* Each card is a bordered, rounded panel: thumbnail flush at the top, text padded below */
-  .card{display:flex;flex-direction:column;text-decoration:none;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;
-        box-shadow:0 1px 2px rgba(29,36,48,.04),0 2px 8px rgba(29,36,48,.04);outline-offset:3px;
-        transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
-  .card:hover,.card:focus-visible{transform:translateY(-3px);border-color:#cfd4da;box-shadow:0 2px 4px rgba(29,36,48,.05),0 12px 28px rgba(29,36,48,.10)}
-  .thumb{aspect-ratio:5/4;border-bottom:1px solid var(--line)}
-  .body{display:flex;flex-direction:column;flex:1;padding:14px 16px 16px}
-  .card h3{margin:0 0 4px;font:var(--hweight) calc(22px*var(--hscale))/1.2 var(--hfont);letter-spacing:calc(var(--htrack)/2)}
-  .card p{margin:0;color:var(--muted);font-size:14px}
+  /* Each card is a playing-card-shaped image; its title, summary and links are on the back (see "Card pick-up") */
+  .card{display:flex;flex-direction:column;aspect-ratio:5/7;text-decoration:none;background:#fff;border-radius:12px;overflow:hidden;
+        box-shadow:0 1px 3px rgba(29,36,48,.08),0 6px 18px rgba(29,36,48,.08);   /* no border, soft shadow */outline-offset:3px;
+        transition:transform .25s ease,box-shadow .25s ease}
+  .card:hover,.card:focus-visible{transform:translateY(-1.5px);box-shadow:0 2px 6px rgba(29,36,48,.08),0 12px 28px rgba(29,36,48,.12)}
+  .art{flex:1}
+  .art img,.back-media img{width:100%;height:100%;object-fit:cover;display:block}
   .card[hidden]{display:none}
+  .grid-error{grid-column:1/-1;margin:0;color:var(--muted)}
   /* Cards stay hidden until the opening deal animation starts (class is added and removed by the script) */
   .predeal .card{opacity:0}
-  .card p{margin-bottom:14px}
-  /* Category pill pinned to the bottom of each card */
-  .tag{font-family:var(--tfont);align-self:flex-start;margin-top:auto;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.4}
+  /* Category pill on the back of a card */
+  .tag{font-family:var(--tfont);align-self:flex-start;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.4}
   .tag-research{background:#e8eefc;color:#2747a8}
   .tag-fun{background:#fdece3;color:#a8441a}
 
   /* Filter bar above the grid: segmented control */
-  .filters{display:inline-flex;gap:2px;margin:0 0 20px;padding:3px;border-radius:999px;background:#f1f3f5}
-  .filters button{font:600 13px/1 var(--bfont);color:var(--muted);background:none;border:0;border-radius:999px;padding:8px 14px;cursor:pointer}
+  .filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 20px}
+  .filter-row h2{margin:0;font:var(--hweight) 22px/1.1 var(--hfont);letter-spacing:-.02em}
+  .filters{position:relative;display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#f1f3f5}
+  .filters button{position:relative;font:600 13px/1 var(--bfont);color:var(--muted);background:none;border:0;border-radius:999px;padding:8px 14px;cursor:pointer;
+                  transition:color .15s ease}
   .filters button:hover{color:var(--fg)}
-  .filters button[aria-pressed="true"]{background:#fff;color:var(--fg);box-shadow:0 1px 2px rgba(29,36,48,.12)}
-  .filters .n{margin-left:5px;font-weight:400;color:var(--muted)}
+  .filters button[aria-pressed="true"]{color:var(--fg)}
+  /* White pill behind the pressed button. The script sizes and places it; it springs to a new button with a
+     slight overshoot (--pill-ease is a spring curve the script writes). */
+  .filter-pill{position:absolute;top:3px;bottom:3px;left:0;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(29,36,48,.12);
+               transition:transform .34s var(--pill-ease,cubic-bezier(.25,1.25,.5,1)),width .34s var(--pill-ease,cubic-bezier(.25,1.25,.5,1))}
+  @media (prefers-reduced-motion:reduce){ .filter-pill{transition:none} }
+
+  /* Picked-up card: a flipper laid out at its in-hand size (near full screen), with the card's front on one face
+     and its back (summary, facts, links) on the other. The script animates it from the card's slot. */
+  .lift{position:fixed;inset:0;z-index:50;perspective:1800px}
+  .lift[hidden]{display:none}
+  .lift-backdrop{position:absolute;inset:0;background:rgba(18,22,30,.42)}
+  .flipper{position:absolute;transform-style:preserve-3d;outline:none}
+  .face{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+  .front .card{position:absolute;left:0;top:0;margin:0;transform-origin:0 0;transition:none;pointer-events:none}
+  .back{transform:rotateY(180deg);background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;container-type:inline-size;
+        box-shadow:0 30px 80px rgba(18,22,30,.28),0 4px 12px rgba(18,22,30,.08)}
+  /* The back has the same proportions as the card: preview on top taking the spare height, text below */
+  .back-inner{position:absolute;inset:0;display:flex;flex-direction:column;overflow:auto}
+  .back-media{flex:1 0 34%;border-bottom:1px solid var(--line)}
+  .back-text{flex:none;display:flex;flex-direction:column;gap:12px;padding:clamp(18px,6cqi,34px)}
+  .back-text h2{margin:0;font:var(--hweight) clamp(26px,8cqi,44px)/1.05 var(--hfont);letter-spacing:var(--htrack)}
+  .back-text h2.long{font-size:clamp(20px,5.4cqi,30px);line-height:1.12;letter-spacing:-.025em}   /* paper titles */
+  .back-body p{margin:0 0 12px;max-width:60ch}
+  .back-body dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin:6px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+  .back-body dt{font-size:13px;color:var(--muted)}
+  .back-body dd{margin:2px 0 0;font-weight:600}
+  .back-actions{display:flex;flex-wrap:wrap;gap:10px;padding-top:4px}
+  .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:#fff;
+       color:var(--fg);font:600 15px/1 var(--bfont);text-decoration:none;cursor:pointer}
+  .btn:hover{border-color:#cfd4da}
+  .btn.primary{background:var(--fg);border-color:var(--fg);color:#fff}
+  .btn.primary:hover{background:#333b48}
+  .btn[aria-disabled="true"]{opacity:.45;cursor:default}
+  .lift-close{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.92);
+              color:var(--fg);font:400 24px/1 var(--bfont);cursor:pointer;box-shadow:0 1px 3px rgba(18,22,30,.15)}
+  .lift-close:hover{background:#fff}
 
   @media (max-width:640px){
     .wrap{padding:32px 16px 56px}
@@ -67,9 +108,6 @@
     .photo{width:140px}
     h1{font-size:calc(44px*var(--hscale))}
     .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-    .body{padding:10px 12px 12px}
-    .card h3{font-size:calc(19px*var(--hscale))}
-    .card p{font-size:13px;line-height:1.4}
   }
 </style>
 </head>
@@ -77,80 +115,92 @@
 <div class="wrap">
 
   <section class="intro">
-    <div class="photo ph">Photo</div>
+    <div class="photo">
+      <img src="images/headshot-illustration-eyes.png" alt="Illustrated portrait of Jerome Han">
+      <span class="pupil" style="--x:39.15%;--y:47.57%"></span>
+      <span class="pupil" style="--x:68.66%;--y:43.86%"></span>
+    </div>
     <div>
-      <h1>Jerome Han</h1>
+      <h1>Hello, I'm Jerome Han!</h1>
       <p class="blurb">PhD student at Stanford studying cognitive science and AI. I work on efficient, lifelong learning in humans and machines, mostly through the lens of language.</p>
       <ul class="links">
         <!-- Brand icons: 24×24 paths from Simple Icons (simpleicons.org); CV icon is a plain document outline -->
-        <li><a href="https://scholar.google.com/citations?user=Mm9MOnEAAAAJ&hl=en" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg>Google Scholar</a></li>
-        <li><a href="https://github.com/S-J-HAN" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub</a></li>
-        <li><a href="https://www.linkedin.com/in/jerome-han-5166511a3/" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.85 1.637-1.75 3.37-1.75 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>LinkedIn</a></li>
-        <li><a href="#"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>CV</a></li>
+        <li><a href="https://scholar.google.com/citations?user=Mm9MOnEAAAAJ&hl=en" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg>Google Scholar</a></li>
+        <li><a href="https://github.com/S-J-HAN" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub</a></li>
+        <li><a href="https://www.linkedin.com/in/jerome-han-5166511a3/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.85 1.637-1.75 3.37-1.75 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>LinkedIn</a></li>
+        <li><a href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>CV</a></li>
       </ul>
     </div>
   </section>
 
-  <div class="filters" role="group" aria-label="Filter projects">
-    <button data-filter="all" aria-pressed="true">All<span class="n"></span></button>
-    <button data-filter="research" aria-pressed="false">Research<span class="n"></span></button>
-    <button data-filter="fun" aria-pressed="false">Fun<span class="n"></span></button>
+  <div class="filter-row">
+    <h2>Select work</h2>
+    <div class="filters" role="group" aria-label="Filter projects">
+      <span class="filter-pill" aria-hidden="true"></span>
+      <button data-filter="all" aria-pressed="true">All</button>
+      <button data-filter="research" aria-pressed="false">Research</button>
+      <button data-filter="fun" aria-pressed="false">Fun</button>
+    </div>
   </div>
-  <main class="grid">
-    <a class="card" data-tag="fun" href="../jeromebench/">
-      <div class="thumb ph">Thumbnail</div>
-      <div class="body">
-        <h3>JeromeBench</h3>
-        <p>How well can frontier models sculpt my head in 3D?</p>
-        <span class="tag tag-fun">Fun</span>
-      </div>
-    </a>
-    <a class="card" data-tag="research" href="#">
-      <div class="thumb ph">Thumbnail</div>
-      <div class="body">
-        <h3>Project title</h3>
-        <p>One-line description of what this project is about.</p>
-        <span class="tag tag-research">Research</span>
-      </div>
-    </a>
-    <a class="card" data-tag="research" href="#">
-      <div class="thumb ph">Thumbnail</div>
-      <div class="body">
-        <h3>Project title</h3>
-        <p>One-line description of what this project is about.</p>
-        <span class="tag tag-research">Research</span>
-      </div>
-    </a>
-    <a class="card" data-tag="research" href="#">
-      <div class="thumb ph">Thumbnail</div>
-      <div class="body">
-        <h3>Project title</h3>
-        <p>One-line description of what this project is about.</p>
-        <span class="tag tag-research">Research</span>
-      </div>
-    </a>
-    <a class="card" data-tag="fun" href="#">
-      <div class="thumb ph">Thumbnail</div>
-      <div class="body">
-        <h3>Project title</h3>
-        <p>One-line description of what this project is about.</p>
-        <span class="tag tag-fun">Fun</span>
-      </div>
-    </a>
-    <a class="card" data-tag="fun" href="#">
-      <div class="thumb ph">Thumbnail</div>
-      <div class="body">
-        <h3>Project title</h3>
-        <p>One-line description of what this project is about.</p>
-        <span class="tag tag-fun">Fun</span>
-      </div>
-    </a>
-  </main>
+  <!-- Cards are built from cards.json (see "Cards" in the script) -->
+  <main class="grid"></main>
 
 </div>
 
+<!-- Picked-up card (see "Card pick-up" in the script) -->
+<div class="lift" hidden>
+  <div class="lift-backdrop"></div>
+  <div class="flipper" role="dialog" aria-modal="true" aria-labelledby="lift-title">
+    <div class="face front" aria-hidden="true"></div>
+    <div class="face back">
+      <div class="back-inner">
+        <div class="back-media ph"></div>
+        <div class="back-text">
+          <span class="tag lift-tag"></span>
+          <h2 id="lift-title"></h2>
+          <div class="back-body"></div>
+          <div class="back-actions"></div>
+        </div>
+        <button class="lift-close" aria-label="Close">×</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
-{
+(async()=>{
+  // ---------- Headshot eyes ----------
+  // The headshot's pupils are drawn by the page. With a mouse or trackpad each one looks toward the cursor
+  // within its lens; on touch screens they stay looking ahead.
+  const pupils=[...document.querySelectorAll('.photo .pupil')];
+  if(matchMedia('(hover:hover) and (pointer:fine)').matches&&pupils.length){
+    const EYE_X=.032, EYE_Y=.027, REACH=260;   // most travel (share of the photo's width); cursor distance for full travel
+    const cur=pupils.map(()=>({x:0,y:0}));
+    let target=null, raf=0;
+    const frame=()=>{
+      raf=0;
+      const w=pupils[0].parentElement.clientWidth;
+      let moving=false;
+      pupils.forEach((p,i)=>{
+        const c=cur[i];
+        let tx=0, ty=0;
+        if(target){
+          const r=p.getBoundingClientRect(), cx=r.left+r.width/2-c.x, cy=r.top+r.height/2-c.y;   // resting centre
+          const dx=target.x-cx, dy=target.y-cy, d=Math.hypot(dx,dy)||1, k=Math.min(1,d/REACH);
+          tx=dx/d*k*EYE_X*w; ty=dy/d*k*EYE_Y*w;
+        }
+        c.x+=(tx-c.x)*.3; c.y+=(ty-c.y)*.3;
+        if(Math.abs(tx-c.x)>.05||Math.abs(ty-c.y)>.05) moving=true; else{ c.x=tx; c.y=ty; }
+        p.style.setProperty('--dx',`${c.x.toFixed(2)}px`); p.style.setProperty('--dy',`${c.y.toFixed(2)}px`);
+      });
+      if(moving) raf=requestAnimationFrame(frame);
+    };
+    const look=()=>{ if(!raf) raf=requestAnimationFrame(frame); };
+    addEventListener('pointermove',e=>{ if(e.pointerType==='touch') return; target={x:e.clientX,y:e.clientY}; look(); },{passive:true});
+    addEventListener('scroll',look,{passive:true});                                                 // the face moves under a still cursor
+    document.documentElement.addEventListener('mouseleave',()=>{ target=null; look(); });          // cursor left the window: look ahead
+  }
+
   // ---------- Sound ----------
   // Synthesized card sounds: short bursts of filtered noise, no audio files. Browsers only allow sound once
   // the visitor has clicked or tapped the page, so the deal on a fresh page load is usually silent.
@@ -243,6 +293,25 @@
       swish({t:cs[0].t,len:.17,f0:1200,f1:4500,gain:.27,attack:.05,hold:.03,air:.085});
       cs.forEach(c=>tick(c.land+rand(-.008,.01),c.pan,rand(.35,.6)));
     },
+    // Hover ("Edge slide"): a short rising slide, like the card brushing the one beneath as it lifts.
+    hover(t,pan){
+      burst({t,dur:rand(.06,.08),f0:rand(2000,2400),f1:rand(3200,3600),q:.7,gain:.1,attack:.025,pan});
+    },
+    // Pick up ("Snap flip"): a crisp snap off the table, then a quick flip swish travelling from the slot
+    // to the centre. `pan` is the slot's stereo position.
+    pickUp(t,pan){
+      tick(t,pan,.56);
+      burst({t,dur:.02,f0:2600,q:3,gain:.1,attack:.001,pan});                       // card flexing as it comes up
+      swish({t:t+.12,len:.26,f0:2000,f1:4500,gain:.14,attack:.08,hold:0,air:.042,pan,pan1:0});
+    },
+    // Put back ("Slide home"): a quiet swish back toward the slot, a short slide into place, a soft pat.
+    putDown(t,pan){
+      swish({t,len:.4,f0:3500,f1:1600,gain:.1,attack:.15,hold:0,air:.03,pan:0,pan1:pan});
+      burst({t:t+.47,dur:.09,f0:1800,f1:1100,q:.7,gain:.1,attack:.03,pan});
+      pat(t+.56,pan,.3);
+    },
+    // Card surface growing to fill the screen before the full page loads.
+    expand(t){ swish({t,len:.3,f0:1800,f1:900,gain:.14,attack:.12,hold:.05,air:.05,pan:0,pan1:0}); },
   };
   // Stereo position (-0.6 left to 0.6 right) of a rect within the grid.
   const panOf=(r,g)=>((r.left+r.width/2-g.left)/g.width-.5)*1.2;
@@ -250,8 +319,47 @@
   // Allow sound from the visitor's first tap or click anywhere, so it's ready before they use the filters.
   document.addEventListener('pointerdown',unlock,{once:true});
 
-  // ---------- Animation ----------
+  // ---------- Cards ----------
+  // One entry per card in cards.json, in grid order:
+  //   title    shown on the back (and read out by screen readers)
+  //   tag      "research" or "fun" (the filter bar)
+  //   image    the front of the card, a path relative to this page (images/<name>.jpg, or .gif to animate;
+  //            5:7); a missing file or "" shows the striped placeholder
+  //   href     what the back's main button opens: a path on this site (grows into the full page),
+  //            an https:// address (opens in a new tab), or "" ("Full page coming soon")
+  //   summary  text on the back; a list of strings for several paragraphs
+  //   facts    label/value pairs listed under the summary
+  //   links    extra buttons on the back, e.g. [{"label":"Paper","url":"..."}]
+  // Empty values ("") are left off the card, so placeholders can stay in the file until they're filled in.
   const grid=document.querySelector('.grid');
+  const cardData=new Map();   // card element -> its entry in cards.json
+  let entries;
+  try{
+    const res=await fetch('cards.json',{cache:'no-cache'});   // always check for edits
+    if(!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+    entries=await res.json();
+  }catch(err){
+    console.error('cards.json:',err);
+    const p=document.createElement('p'); p.className='grid-error';
+    p.textContent=`Couldn't load cards.json (${err.message}).`;
+    grid.append(p);
+    return;
+  }
+  for(const d of entries){
+    const a=document.createElement('a');
+    a.className='card'; a.dataset.tag=d.tag; a.href=d.href||'#'; a.setAttribute('aria-label',d.title);
+    const art=document.createElement('div'); art.className='art';
+    const placeholder=()=>{ art.replaceChildren('Image'); art.classList.add('ph'); };
+    if(d.image){
+      const img=document.createElement('img'); img.alt=''; img.decoding='async';
+      img.addEventListener('error',placeholder,{once:true});   // file not added yet: show the placeholder
+      img.src=d.image; art.append(img);
+    }else placeholder();
+    a.append(art); grid.append(a);
+    cardData.set(a,d);
+  }
+
+  // ---------- Animation ----------
   const cards=[...grid.querySelectorAll('.card')];
   const filterButtons=[...document.querySelectorAll('.filters button')];
   const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -265,15 +373,17 @@
   // PULL_OUT and PLACE time the new top card sliding out from under the pile and being put on top.
   const GATHER=220, GATHER_GAP=18, PILE_PAUSE=90, FADE_UNDER=160, PULL_OUT=100, PLACE=140;
   const SLAP_IN='cubic-bezier(.55,0,1,.45)', SLAP_OUT='cubic-bezier(.2,.8,.3,1)', GATHER_EASE='cubic-bezier(.55,0,.1,1)';
-  // Fan easing: a lightly damped spring that reaches the cell fast, overshoots about 8% and settles,
-  // written as a CSS linear() curve. Browsers without linear() get a cubic-bezier with a similar overshoot.
-  const FAN_EASE=CSS.supports('animation-timing-function','linear(0, 1)')
+  // A damped spring (damping z, stiffness wn over the animation's length) as a CSS linear() curve, or `fallback`
+  // in browsers without linear().
+  const springEase=(z,wn,fallback)=>CSS.supports('animation-timing-function','linear(0, 1)')
     ? 'linear('+Array.from({length:41},(_,k)=>{
         if(k===40) return 1;
-        const u=k/40, z=.62, wn=9.68, wd=wn*Math.sqrt(1-z*z);
+        const u=k/40, wd=wn*Math.sqrt(1-z*z);
         return +(1-Math.exp(-z*wn*u)*(Math.cos(wd*u)+z*wn/wd*Math.sin(wd*u))).toFixed(4);
       }).join(',')+')'
-    : 'cubic-bezier(.2,1.35,.4,1)';
+    : fallback;
+  // Fan easing: a lightly damped spring that reaches the cell fast, overshoots about 8% and settles.
+  const FAN_EASE=springEase(.62,9.68,'cubic-bezier(.2,1.35,.4,1)');
   // Each card keeps the same small tilt in every pile, so the pile looks hand-stacked and consistent.
   const tilt=c=>{const i=cards.indexOf(c);return ((i*47)%7-3)*1.3;};
   const at=(dx,dy,r=0,k=1)=>`translate(${dx}px,${dy}px) rotate(${r}deg) scale(${k})`;
@@ -325,6 +435,35 @@
     return g;
   }
 
+  // A filter change that shortens the page while scrolled near the bottom would make the browser jump up to
+  // the new bottom. Instead the scroll moves to the new bottom straight away while the page content is shifted
+  // to stay exactly where it was, then the content snaps up into place on a stiff spring with a slight overshoot.
+  // The slide is a transform animation like the cards' own, so it runs on the same clock and the pile stays
+  // lined up. Past the top of the page the overshoot shows as the page dipping down (rubber band).
+  const pageEl=document.querySelector('.wrap');
+  const SLIDE=250, SLIDE_BOUNCE=10;   // length in ms; the most pixels it overshoots by
+  const springStep=(u,z,wn)=>{const wd=wn*Math.sqrt(1-z*z);return 1-Math.exp(-z*wn*u)*(Math.cos(wd*u)+z*wn/wd*Math.sin(wd*u));};
+  const SLIDE_Z=.75, SLIDE_WN=8.5, SLIDE_OVER=Math.exp(-Math.PI*SLIDE_Z/Math.sqrt(1-SLIDE_Z**2));   // overshoot about 3%
+  let slideAnim=null;
+  // Where the content currently sits relative to its resting place (mid-slide), and stop the slide there.
+  function haltSlide(){
+    if(!slideAnim) return 0;
+    const y=new DOMMatrixReadOnly(getComputedStyle(pageEl).transform).m42;
+    slideAnim.cancel(); slideAnim=null;
+    return y;
+  }
+  // Content starts `from` px from its resting place (negative = above it) and springs back to 0.
+  function slideFrom(from){
+    if(Math.abs(from)<1) return;
+    const squash=from<0?Math.min(1,SLIDE_BOUNCE/(SLIDE_OVER*-from)):1;   // long slides overshoot by SLIDE_BOUNCE at most
+    const frames=Array.from({length:49},(_,i)=>{
+      const k=i===48?1:springStep(i/48,SLIDE_Z,SLIDE_WN), y=k<=1?from*(1-k):-from*(k-1)*squash;
+      return {transform:`translateY(${y.toFixed(2)}px)`};
+    });
+    slideAnim=pageEl.animate(frames,{duration:SLIDE,easing:'linear'});
+    slideAnim.finished.then(()=>{slideAnim=null;},()=>{});
+  }
+
   // Filter change, handled like a physical pile so the card on top of it never swaps in place.
   // The shown cards fan back onto the top-left cell, farthest first, sliding under the top card, while
   // cards coming in are slipped in under the pile out of sight. Then:
@@ -334,6 +473,7 @@
   // Leaving cards then fade out underneath, and the pile springs out from under the top card.
   function refilter(f){
     stop();
+    const shift=haltSlide();          // content offset if a slide was still running
     cards.forEach(c=>c.style.zIndex='');
     const before=visible(), after=cards.filter(c=>matches(c,f)), top=after[0];
     if(reduceMotion||!before.length||!after.length){cards.forEach(c=>c.hidden=!matches(c,f));return;}
@@ -346,13 +486,22 @@
     const z=c=>pileOrder.length-pileOrder.indexOf(c);
 
     // Measure the old layout, switch to the filtered one, measure again. All before the next paint.
-    const gridRect=grid.getBoundingClientRect();
-    const old=new Map(before.map(c=>[c,c.getBoundingClientRect()]));
+    // Rects are in page coordinates, so they stay valid when the scroll position changes below.
+    const box=el=>{const r=el.getBoundingClientRect();return {left:r.left+scrollX,top:r.top+scrollY,width:r.width,height:r.height};};
+    const gridRect=box(grid);
+    const old=new Map(before.map(c=>[c,box(c)]));
     const home=old.get(before[0]);                           // first cell: the same in both layouts
     const ghost=new Map(leaving.map(c=>[c,ghostOf(c,old.get(c),gridRect,z(c))]));
+    const y0=scrollY;
     cards.forEach(c=>c.hidden=!matches(c,f));
     after.forEach(c=>c.style.zIndex=z(c));
-    const now=new Map(after.map(c=>[c,c.getBoundingClientRect()]));
+    const now=new Map(after.map(c=>[c,box(c)]));
+    // If the page got shorter than the scroll position, move the scroll to the new bottom now and slide the
+    // content up to it. The page's height comes from its layout box: the leaving cards' copies overflow it.
+    const newBottom=Math.max(0,pageEl.getBoundingClientRect().bottom+scrollY-innerHeight);
+    const to=Math.min(y0,newBottom);
+    if(to!==scrollY) scrollTo(0,to);
+    slideFrom(shift-(y0-to));
 
     // Timing
     const gatherOrder=before.filter(c=>c!==top).reverse();
@@ -420,18 +569,176 @@
     });
   }
 
+  // The pill behind the pressed filter: a stiff spring, there in about 0.1s with a ~7% overshoot.
+  const filtersEl=document.querySelector('.filters'), pill=filtersEl.querySelector('.filter-pill');
+  filtersEl.style.setProperty('--pill-ease',springEase(.65,11,'cubic-bezier(.25,1.25,.5,1)'));
+  function placePill(animate){
+    const b=filterButtons.find(x=>x.getAttribute('aria-pressed')==='true');
+    if(!animate) pill.style.transition='none';
+    pill.style.transform=`translateX(${b.offsetLeft}px)`; pill.style.width=`${b.offsetWidth}px`;
+    if(!animate){ pill.offsetWidth; pill.style.transition=''; }   // apply the jump before turning the spring back on
+  }
+  new ResizeObserver(()=>placePill(false)).observe(filtersEl);    // first placement, and again when the font loads
+
   let current='all';
   filterButtons.forEach(b=>{
     const f=b.dataset.filter;
-    b.querySelector('.n').textContent=cards.filter(c=>matches(c,f)).length;
     b.addEventListener('click',async()=>{
       if(f===current) return;
       current=f;
       filterButtons.forEach(x=>x.setAttribute('aria-pressed',x===b));
+      placePill(true);
       await unlock();                                  // so sound and motion start together
       if(current===f) refilter(f);
     });
   });
+
+  // ---------- Card pick-up ----------
+  // Tapping a card picks it up: it lifts off its slot, flips over and grows to fill most of the screen,
+  // showing its back (the card's summary, facts and extra links from cards.json). The main button either
+  // grows the card to fill the screen and opens the project's page, or opens an outside site in a new tab.
+  // Closing (button, backdrop, Esc) flips it back into its slot.
+  const lift=document.querySelector('.lift'), flipper=lift.querySelector('.flipper'), front=lift.querySelector('.front');
+  const backFace=lift.querySelector('.back'), backInner=lift.querySelector('.back-inner'), backdrop=lift.querySelector('.lift-backdrop');
+  const pageWrap=document.querySelector('.wrap');
+  const OPEN=640, CLOSE=560, GROW=380, IN_HAND='translate(0px,0px) scale(1,1) rotateY(180deg)';
+  let held=null, liftAnims=[];
+  const modified=e=>e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey;
+
+  // In-hand size and position: the card's own proportions, scaled up to nearly fill the viewport (height capped at 900px).
+  function liftTarget(card){
+    const r=card.getBoundingClientRect(), ratio=r.width/r.height, g=innerWidth<640?12:32;
+    let H=Math.min(innerHeight-2*g,900), W=H*ratio;
+    if(W>innerWidth-2*g){ W=innerWidth-2*g; H=W/ratio; }
+    return {W,H,left:(innerWidth-W)/2,top:(innerHeight-H)/2};
+  }
+  function placeFlipper(t){ Object.assign(flipper.style,{left:`${t.left}px`,top:`${t.top}px`,width:`${t.W}px`,height:`${t.H}px`}); }
+  // Flipper transforms that sit it exactly over the card's slot, and just lifted off it.
+  function slotPoses(card,t){
+    const r=card.getBoundingClientRect(), dx=r.left+r.width/2-(t.left+t.W/2), dy=r.top+r.height/2-(t.top+t.H/2);
+    const sx=r.width/t.W, sy=r.height/t.H;
+    return {r,slot:`translate(${dx}px,${dy}px) scale(${sx},${sy}) rotateY(0deg)`,
+              raised:`translate(${dx}px,${dy-14}px) scale(${sx*1.06},${sy*1.06}) rotateY(-8deg)`};
+  }
+
+  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+  const filled=v=>v!=null&&String(v).trim()!=='';
+  function fillBack(card){
+    const d=cardData.get(card);
+    const title=lift.querySelector('#lift-title');
+    title.textContent=d.title; title.classList.toggle('long',d.title.length>32);
+    const tag=lift.querySelector('.lift-tag'), kind=d.tag;
+    tag.className=`tag tag-${kind} lift-tag`; tag.textContent=kind[0].toUpperCase()+kind.slice(1);
+    lift.querySelector('.back-media').replaceChildren(...card.querySelector('.art').cloneNode(true).childNodes);
+    const body=lift.querySelector('.back-body'), actions=lift.querySelector('.back-actions');
+    body.replaceChildren(); actions.replaceChildren();
+    [].concat(d.summary??[]).filter(filled).forEach(text=>body.append(el('p',null,text)));
+    const facts=Object.entries(d.facts??{}).filter(([,v])=>filled(v));
+    if(facts.length){
+      const dl=el('dl');
+      facts.forEach(([k,v])=>{const row=el('div');row.append(el('dt',null,k),el('dd',null,String(v)));dl.append(row);});
+      body.append(dl);
+    }
+    const href=d.href||'#';
+    let primary;
+    if(/^https?:/.test(href)){
+      primary=el('a',null,'Visit site ↗'); primary.href=href; primary.target='_blank'; primary.rel='noopener';
+    }else if(href==='#'){
+      primary=el('span',null,'Full page coming soon'); primary.setAttribute('aria-disabled','true');
+    }else{
+      primary=el('a',null,'Open full page →'); primary.href=href;
+      primary.addEventListener('click',e=>{ if(modified(e)) return; e.preventDefault(); goFullPage(href); });
+    }
+    primary.classList.add('btn','primary');
+    const extra=(d.links??[]).filter(l=>filled(l.url)).map(l=>{
+      const a=el('a','btn',l.label); a.href=l.url; a.target='_blank'; a.rel='noopener'; return a;
+    });
+    actions.append(primary,...extra);
+  }
+
+  function openCard(card){
+    held=card;
+    fillBack(card);
+    const t=liftTarget(card); placeFlipper(t);
+    const {r,slot,raised}=slotPoses(card,t);
+    // Front face: a copy of the card at its real size, scaled up to the face so it looks exact while in the slot.
+    const copy=card.cloneNode(true);
+    copy.removeAttribute('href'); copy.setAttribute('aria-hidden','true');
+    copy.style.cssText=`width:${r.width}px;height:${r.height}px;transform:scale(${t.W/r.width},${t.H/r.height})`;
+    front.replaceChildren(copy);
+    flipper.style.transform=IN_HAND;
+    lift.hidden=false; card.style.visibility='hidden';
+    pageWrap.inert=true; document.documentElement.style.overflow='hidden';
+    liftAnims=reduceMotion
+      ? [flipper.animate([{opacity:0},{opacity:1}],{duration:180}),backdrop.animate([{opacity:0},{opacity:1}],{duration:180})]
+      : [flipper.animate([
+           {offset:0,transform:slot,easing:'cubic-bezier(.3,.7,.4,1)'},          // lift off the slot, tipping toward you
+           {offset:.2,transform:raised,easing:'cubic-bezier(.25,1.08,.35,1)'},   // flip over while travelling to the centre
+           {offset:1,transform:IN_HAND}],{duration:OPEN}),
+         backdrop.animate([{opacity:0},{opacity:1}],{duration:OPEN*.6,easing:'ease-out'})];
+    if(soundOn()) sound.pickUp(ctx.currentTime,panOf(r,grid.getBoundingClientRect()));
+    lift.querySelector('.lift-close').focus({preventScroll:true});
+  }
+
+  function closeCard(){
+    if(!held) return;
+    const card=held, {r,slot,raised}=slotPoses(card,liftTarget(card));
+    held=null;
+    liftAnims.forEach(a=>a.cancel());
+    liftAnims=reduceMotion
+      ? [flipper.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'}),backdrop.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'})]
+      : [flipper.animate([
+           {offset:0,transform:IN_HAND,easing:'cubic-bezier(.45,0,.2,1)'},
+           {offset:.82,transform:raised,easing:'cubic-bezier(.3,0,.4,1)'},      // flipped back, hovering over the slot
+           {offset:1,transform:slot}],{duration:CLOSE,fill:'forwards'}),         // set down
+         backdrop.animate([{opacity:1},{opacity:0}],{duration:CLOSE,easing:'ease-in',fill:'forwards'})];
+    if(soundOn()) sound.putDown(ctx.currentTime,panOf(r,grid.getBoundingClientRect()));
+    Promise.all(liftAnims.map(a=>a.finished)).then(()=>resetLift(card),()=>{});
+  }
+
+  function resetLift(card){
+    liftAnims.forEach(a=>a.cancel()); liftAnims=[];
+    held=null; lift.hidden=true; front.replaceChildren();
+    pageWrap.inert=false; document.documentElement.style.overflow='';
+    if(card){ card.style.visibility=''; card.focus({preventScroll:true}); }
+  }
+
+  // Full page: the back's content fades, the card surface grows to fill the screen, then the page loads.
+  function goFullPage(href){
+    if(reduceMotion){ location.href=href; return; }
+    const r=flipper.getBoundingClientRect();
+    const sx=innerWidth/r.width, sy=innerHeight/r.height, dx=innerWidth/2-(r.left+r.width/2), dy=innerHeight/2-(r.top+r.height/2);
+    const grow=flipper.animate([{transform:IN_HAND},{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy}) rotateY(180deg)`}],
+                               {duration:GROW,delay:80,easing:'cubic-bezier(.6,0,.2,1)',fill:'forwards'});
+    liftAnims.push(grow,
+      backInner.animate([{opacity:1},{opacity:0}],{duration:140,fill:'forwards'}),
+      backFace.animate([{borderRadius:'20px'},{borderRadius:'0px'}],{duration:GROW,delay:80,fill:'forwards'}));
+    if(soundOn()) sound.expand(ctx.currentTime);
+    grow.finished.then(()=>{ location.href=href; },()=>{});
+  }
+
+  cards.forEach(c=>c.addEventListener('click',e=>{
+    if(modified(e)) return;                            // cmd/ctrl/middle-click still open the link directly
+    e.preventDefault();
+    if(held||running.some(a=>a.playState==='running')) return;   // not mid-deal
+    openCard(c);
+  }));
+  // Hover sound as a card lifts under the pointer (mouse and pen only; touch has no hover). Skipped while a card
+  // is held or the cards are dealing, and limited to one every 45ms so a fast sweep doesn't pile up.
+  let lastHover=0;
+  cards.forEach(c=>c.addEventListener('pointerenter',e=>{
+    if(e.pointerType==='touch'||!soundOn()||held||running.some(a=>a.playState==='running')) return;
+    const now=performance.now();
+    if(now-lastHover<45) return;
+    lastHover=now;
+    sound.hover(ctx.currentTime+.005,panOf(c.getBoundingClientRect(),grid.getBoundingClientRect()));
+  }));
+  lift.querySelector('.lift-close').addEventListener('click',closeCard);
+  backdrop.addEventListener('click',closeCard);
+  addEventListener('keydown',e=>{ if(e.key==='Escape'&&held) closeCard(); });
+  addEventListener('resize',()=>{ if(held) placeFlipper(liftTarget(held)); });
+  // Coming back with the browser's Back button after opening a full page: put the card back in its slot.
+  addEventListener('pageshow',e=>{ if(e.persisted&&!lift.hidden) resetLift(held||cards.find(c=>c.style.visibility==='hidden')); });
 
   // Opening deal: wait for the web fonts (they change card heights) so the pile lines up, but no longer than 800ms.
   if(!reduceMotion){
@@ -441,7 +748,7 @@
       openingDeal(visible());
     });
   }
-}
+})();
 </script>
 </body>
 </html>

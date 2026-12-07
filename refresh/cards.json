@@ -1,0 +1,92 @@
+[
+  {
+    "title": "Language models use both proactive and retroactive mechanisms to make compositional inferences",
+    "tag": "research",
+    "image": "images/compositional-inferences.jpg",
+    "href": "",
+    "summary": "",
+    "facts": { "Year": "", "Venue": "" },
+    "links": [{ "label": "Paper", "url": "" }]
+  },
+  {
+    "title": "JeromeBench",
+    "tag": "fun",
+    "image": "images/jeromebench.gif",
+    "href": "../jeromebench/",
+    "summary": "Twelve frontier models from Anthropic, OpenAI and Meta each try to sculpt my head in 3D. The results sit side by side in a grid you can spin and compare.",
+    "facts": { "Models": "12", "Labs": "3", "Built with": "three.js" },
+    "links": []
+  },
+  {
+    "title": "CORE",
+    "tag": "research",
+    "image": "images/core.jpg",
+    "href": "",
+    "summary": "",
+    "facts": { "Year": "", "Venue": "" },
+    "links": [{ "label": "Paper", "url": "" }]
+  },
+  {
+    "title": "Second language input density can induce age of acquisition effects in language models",
+    "tag": "research",
+    "image": "images/l2-age-of-acquisition.jpg",
+    "href": "",
+    "summary": "",
+    "facts": { "Year": "2026", "Venue": "EMNLP" },
+    "links": [{ "label": "Paper", "url": "" }]
+  },
+  {
+    "title": "tinywords.io",
+    "tag": "fun",
+    "image": "images/tinywords.gif",
+    "href": "https://tinywords.io",
+    "summary": "",
+    "facts": { "Year": "", "Built with": "" },
+    "links": []
+  },
+  {
+    "title": "Addressing divergent representations from causal interventions on neural networks",
+    "tag": "research",
+    "image": "images/divergent-representations.jpg",
+    "href": "",
+    "summary": "",
+    "facts": { "Year": "2026", "Venue": "ICLR" },
+    "links": [{ "label": "Paper", "url": "" }]
+  },
+  {
+    "title": "Humans learn proactively in ways that language models don't",
+    "tag": "research",
+    "image": "images/proactive-learning.jpg",
+    "href": "",
+    "summary": "",
+    "facts": { "Year": "2025", "Venue": "CogSci" },
+    "links": [{ "label": "Paper", "url": "" }]
+  },
+  {
+    "title": "tinytactics.io",
+    "tag": "fun",
+    "image": "images/tinytactics.gif",
+    "href": "https://tinytactics.io",
+    "summary": "",
+    "facts": { "Year": "", "Built with": "" },
+    "links": []
+  },
+  {
+    "title": "Inductive reasoning in humans and large language models",
+    "tag": "research",
+    "image": "images/inductive-reasoning.jpg",
+    "href": "",
+    "summary": "",
+    "facts": { "Year": "2024", "Venue": "Cognitive Systems Research" },
+    "links": [{ "label": "Paper", "url": "" }]
+  },
+  {
+    "title": "Simplification is not dominant in the evolution of Chinese characters",
+    "tag": "research",
+    "image": "images/chinese-characters.jpg",
+    "href": "",
+    "summary": "",
+    "facts": { "Year": "2022", "Venue": "Open Mind" },
+    "links": [{ "label": "Paper", "url": "" }]
+  }
+]
