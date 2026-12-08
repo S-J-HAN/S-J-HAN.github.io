@@ -45,10 +45,11 @@
   .card{display:flex;flex-direction:column;aspect-ratio:5/7;text-decoration:none;background:#fff;border-radius:12px;overflow:hidden;
         box-shadow:0 1px 3px rgba(29,36,48,.11),0 8px 22px rgba(29,36,48,.12);   /* no border, soft shadow */outline-offset:3px;
         transition:transform .25s ease,box-shadow .25s ease}
-  .card:hover,.card:focus-visible{transform:translateY(-1.5px);box-shadow:0 2px 6px rgba(29,36,48,.11),0 14px 32px rgba(29,36,48,.16)}
+  .card:not(.static):hover,.card:focus-visible{transform:translateY(-1.5px);box-shadow:0 2px 6px rgba(29,36,48,.11),0 14px 32px rgba(29,36,48,.16)}
   .art{flex:1}
   .art img{width:100%;height:100%;object-fit:cover;display:block}
   .card[hidden]{display:none}
+  .card.static{cursor:default}   /* "clickable": false in cards.json */
   .grid-error{grid-column:1/-1;margin:0;color:var(--muted)}
   /* Cards stay hidden until the opening deal animation starts (class is added and removed by the script) */
   .predeal .card{opacity:0}
@@ -509,6 +510,10 @@
     const a=document.createElement('a');
     const blocks=backBlocks(d), first=k=>blocks.find(([key])=>key===k)?.[1];
     a.className='card'; a.dataset.tag=d.tag; a.href=first('button')?.url||'#'; a.setAttribute('aria-label',first('title')?plain(first('title')):'Project');
+    // "clickable": false leaves the card as a picture only; "link" sends a click straight to that address
+    // (a new tab for an outside site) instead of picking the card up.
+    if(d.clickable===false){ a.removeAttribute('href'); a.classList.add('static'); a.setAttribute('aria-disabled','true'); }
+    else if(d.link&&String(d.link).trim()){ a.href=d.link; a.dataset.link=''; if(/^https?:/.test(d.link)){ a.target='_blank'; a.rel='noopener'; } }
     const art=document.createElement('div'); art.className='art';
     const placeholder=()=>{ art.replaceChildren('Image'); art.classList.add('ph'); };
     if(d.image){
@@ -966,17 +971,28 @@
     grow.finished.then(()=>{ location.href=href; },()=>{});
   }
 
+  // Picks up a card, follows its direct link, or does nothing for a picture-only card.
+  function activate(c){
+    if(c.classList.contains('static')) return;
+    if('link' in c.dataset){
+      if(soundOn()) sound.go(ctx.currentTime);
+      if(c.target==='_blank') open(c.href,'_blank','noopener'); else location.href=c.href;
+      return;
+    }
+    openCard(c);
+  }
   cards.forEach(c=>c.addEventListener('click',e=>{
+    if(c.classList.contains('static')){ e.preventDefault(); return; }
     if(modified(e)) return;                            // cmd/ctrl/middle-click still open the link directly
     e.preventDefault();
     if(held||running.some(a=>a.playState==='running')) return;   // not mid-deal
-    openCard(c);
+    activate(c);
   }));
   // Hover sound as a card lifts under the pointer (mouse and pen only; touch has no hover). Skipped while a card
   // is held or the cards are dealing, and limited to one every 45ms so a fast sweep doesn't pile up.
   let lastHover=0;
   cards.forEach(c=>c.addEventListener('pointerenter',e=>{
-    if(e.pointerType==='touch'||!soundOn()||held||running.some(a=>a.playState==='running')) return;
+    if(e.pointerType==='touch'||c.classList.contains('static')||!soundOn()||held||running.some(a=>a.playState==='running')) return;
     const now=performance.now();
     if(now-lastHover<45) return;
     lastHover=now;
@@ -1220,7 +1236,7 @@
     const c=e.target.closest('.card'), top=visible()[stack.index];
     if(!c||c===top||modified(e)) return;
     e.preventDefault(); e.stopPropagation();
-    if(!busy()) openCard(top);
+    if(!busy()) activate(top);
   },true);
   // Tabbing to a card brings it to the top.
   grid.addEventListener('focusin',e=>{

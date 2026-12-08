@@ -13,6 +13,7 @@
   {
     "tag": "fun",
     "image": "images/jeromebench.gif",
+    "clickable": false,
     "back": [
       { "image": "images/jeromebench-back.jpg" },
       { "title": "JeromeBench" },
@@ -46,6 +47,7 @@
   {
     "tag": "fun",
     "image": "images/tinywords.gif",
+    "link": "https://tinywords.io",
     "back": [
       { "image": "" },
       { "title": "tinywords.io" },
@@ -79,6 +81,7 @@
   {
     "tag": "fun",
     "image": "images/tinytactics.gif",
+    "link": "https://tinytactics.io",
     "back": [
       { "image": "" },
       { "title": "tinytactics.io" },
