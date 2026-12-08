@@ -194,9 +194,9 @@
     <h2>Select work</h2>
     <div class="filters" role="group" aria-label="Filter projects">
       <span class="filter-pill" aria-hidden="true"></span>
-      <button data-filter="all" aria-pressed="true">All</button>
-      <button data-filter="research" aria-pressed="false">Research</button>
+      <button data-filter="research" aria-pressed="true">Research</button>
       <button data-filter="fun" aria-pressed="false">Fun</button>
+      <button data-filter="all" aria-pressed="false">All</button>
     </div>
   </div>
   <!-- Cards are built from cards.json (see "Cards" in the script) -->
@@ -380,7 +380,7 @@
     },
     // Filter pill ("Tock and glide"): a small wooden knock where it leaves, pitched up a step for each filter
     // to the right, then a faint air trail following the pill to its new place (rising rightward, falling leftward).
-    // from/to: button indexes (0 All, 1 Research, 2 Fun).
+    // from/to: button indexes (0 Research, 1 Fun, 2 All).
     pill(t,from,to){
       const pans=[-.3,0,.3], p0=pans[from]??0, p1=pans[to]??0, f=[460,520,590][to]??520, right=to>from;
       tone({t,dur:.09,f0:f*1.15,f1:f*.92,gain:.24,attack:.0015,pan:p0});
@@ -751,7 +751,9 @@
   }
   new ResizeObserver(()=>placePill(false)).observe(filtersEl);    // first placement, and again when the font loads
 
-  let current='all';
+  // The page opens on the filter whose button is marked pressed in the HTML (Research).
+  let current=filterButtons.find(x=>x.getAttribute('aria-pressed')==='true').dataset.filter;
+  cards.forEach(c=>c.hidden=!matches(c,current));
   filterButtons.forEach(b=>{
     const f=b.dataset.filter;
     b.addEventListener('click',async()=>{
