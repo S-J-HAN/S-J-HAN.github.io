@@ -29,10 +29,6 @@
   .intro{display:grid;grid-template-columns:200px 1fr;gap:40px;align-items:center;margin-bottom:56px}
   .photo{position:relative;width:200px;aspect-ratio:1;border-radius:var(--radius);overflow:hidden}
   .photo img{width:100%;height:100%;object-fit:cover;display:block}
-  /* The headshot image has no pupils; these round ones sit where the drawn ones were (measured from the
-     1254px image) and, with a mouse or trackpad, follow the cursor (see "Headshot eyes" in the script). */
-  .pupil{position:absolute;left:var(--x);top:var(--y);width:5.6%;aspect-ratio:1;border-radius:50%;background:#020202;
-         translate:calc(-50% + var(--dx,0px)) calc(-50% + var(--dy,0px))}
   h1{margin:0 0 10px;font:var(--hweight) calc(56px*var(--hscale))/1.05 var(--hfont);letter-spacing:var(--htrack)}
   .blurb{margin:0 0 18px;max-width:58ch;color:var(--fg)}
   .links{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;padding:0;list-style:none}
@@ -129,11 +125,11 @@
   @media (max-width:640px){
     .wrap{padding:32px 24px 56px;overflow-x:clip}   /* flicked cards leave by the left screen edge */
     /* Intro: headshot beside the name (set on two lines), blurb and links across the full width below.
-       The drawing fills ~89% of the image's height, so a headshot twice the name's font size, top-aligned,
-       spans exactly from the top of the capitals to the baseline of the second line. */
+       The photo spans exactly from the top of the capitals (.16 of the font size below the name's top) to the
+       baseline of the second line (1.94 below it). */
     .intro{--t:clamp(28px,9.4vw,40px);grid-template-columns:auto minmax(0,1fr);gap:18px 16px;align-items:start;margin-bottom:32px}
     .intro-text{display:contents}   /* name, blurb and links join the intro grid directly */
-    .photo{width:calc(var(--t)*2)}
+    .photo{width:calc(var(--t)*1.78);margin-top:calc(var(--t)*.16)}
     h1{margin:0;font-size:var(--t);line-height:1.05}
     .phone-br{display:inline}
     .blurb{grid-column:1/-1;margin:0}
@@ -173,9 +169,7 @@
 
   <section class="intro">
     <div class="photo">
-      <img src="images/headshot-illustration-eyes.png" alt="Illustrated portrait of Jerome Han">
-      <span class="pupil" style="--x:39.15%;--y:47.57%"></span>
-      <span class="pupil" style="--x:68.66%;--y:43.86%"></span>
+      <img src="images/headshot.jpg" alt="Photo of Jerome Han">
     </div>
     <div class="intro-text">
       <h1>Hello, I'm <br class="phone-br"><span class="phone-br" aria-hidden="true">&nbsp;&nbsp;</span>Jerome Han!</h1>
@@ -228,38 +222,6 @@
 
 <script>
 (async()=>{
-  // ---------- Headshot eyes ----------
-  // The headshot's pupils are drawn by the page. With a mouse or trackpad each one looks toward the cursor
-  // within its lens; on touch screens they stay looking ahead.
-  const pupils=[...document.querySelectorAll('.photo .pupil')];
-  if(matchMedia('(hover:hover) and (pointer:fine)').matches&&pupils.length){
-    const EYE_X=.032, EYE_Y=.027, REACH=260;   // most travel (share of the photo's width); cursor distance for full travel
-    const cur=pupils.map(()=>({x:0,y:0}));
-    let target=null, raf=0;
-    const frame=()=>{
-      raf=0;
-      const w=pupils[0].parentElement.clientWidth;
-      let moving=false;
-      pupils.forEach((p,i)=>{
-        const c=cur[i];
-        let tx=0, ty=0;
-        if(target){
-          const r=p.getBoundingClientRect(), cx=r.left+r.width/2-c.x, cy=r.top+r.height/2-c.y;   // resting centre
-          const dx=target.x-cx, dy=target.y-cy, d=Math.hypot(dx,dy)||1, k=Math.min(1,d/REACH);
-          tx=dx/d*k*EYE_X*w; ty=dy/d*k*EYE_Y*w;
-        }
-        c.x+=(tx-c.x)*.3; c.y+=(ty-c.y)*.3;
-        if(Math.abs(tx-c.x)>.05||Math.abs(ty-c.y)>.05) moving=true; else{ c.x=tx; c.y=ty; }
-        p.style.setProperty('--dx',`${c.x.toFixed(2)}px`); p.style.setProperty('--dy',`${c.y.toFixed(2)}px`);
-      });
-      if(moving) raf=requestAnimationFrame(frame);
-    };
-    const look=()=>{ if(!raf) raf=requestAnimationFrame(frame); };
-    addEventListener('pointermove',e=>{ if(e.pointerType==='touch') return; target={x:e.clientX,y:e.clientY}; look(); },{passive:true});
-    addEventListener('scroll',look,{passive:true});                                                 // the face moves under a still cursor
-    document.documentElement.addEventListener('mouseleave',()=>{ target=null; look(); });          // cursor left the window: look ahead
-  }
-
   // ---------- Sound ----------
   // Synthesized card sounds: short bursts of filtered noise, no audio files. Browsers only allow sound once
   // the visitor has clicked or tapped the page, so the deal on a fresh page load is usually silent.
