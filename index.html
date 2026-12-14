@@ -26,6 +26,8 @@
   .photo img{width:100%;height:100%;object-fit:cover;display:block}
   h1{margin:0 0 10px;font:var(--hweight) calc(56px*var(--hscale))/1.05 var(--hfont);letter-spacing:var(--htrack)}
   .blurb{margin:0 0 18px;color:var(--fg)}
+  .blurb p{margin:0 0 10px}
+  .blurb p:last-child{margin-bottom:0}
   .links{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;padding:0;list-style:none}
   .links a{font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
   .links a{display:inline-flex;align-items:center;gap:6px}
@@ -82,7 +84,11 @@
     </div>
     <div class="intro-text">
       <h1>Hello, I'm <br class="phone-br"><span class="phone-br" aria-hidden="true">&nbsp;&nbsp;</span>Jerome Han!</h1>
-      <p class="blurb">I am a PhD student at Stanford studying cognitive psychology and AI. I am interested in efficient, lifelong learning in humans and machines, mostly through the lens of language. I am also interested in understanding the internals of language models.</p>
+      <div class="blurb">
+        <p>I am a PhD student at Stanford.</p>
+        <p>Do today's AI systems learn like people do? If not, what would it take to build systems that do? And how do these systems learn, in the first place?</p>
+        <p>In pursuit of answers to these questions, I study efficient, lifelong learning in humans and machines, mostly through the lens of language, as well as the internals of language models.</p>
+      </div>
       <ul class="links">
         <!-- Brand icons: 24×24 paths from Simple Icons (simpleicons.org); CV icon is a plain document outline -->
         <li><a href="https://scholar.google.com/citations?user=Mm9MOnEAAAAJ&hl=en" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg>Scholar</a></li>
