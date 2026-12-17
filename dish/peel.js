@@ -43,9 +43,20 @@ function prepare() {
 
 function peek() {
   const lifted = paper.getBoundingClientRect().width
+  const flap = paper.querySelector('svg')
+  const curl = document.querySelector('#curl')
+  const {transform, filter} = getComputedStyle(flap)
+  const {d} = getComputedStyle(curl)
   corner.classList.add('dragging')
   rest = paper.offsetWidth
   fold(lifted)
+  // A grab can interrupt the hint mid-curl. Let the paper straighten
+  // into the drag from its current shape while the crease follows the pointer.
+  if (!reduced.matches && transform !== 'none') {
+    const release = {duration: 240, easing: 'ease-out'}
+    flap.animate([{transform, filter}, {}], release)
+    if (d) curl.animate([{d}, {}], release)
+  }
   walk.hidden = false
   walk.inert = true
   prepare().then(result => {
