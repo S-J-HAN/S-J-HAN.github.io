@@ -46,12 +46,12 @@ function chair(g,screen,near,front) {
 
 // Two relaxed poses, with independent breathing, nods and glances.
 // The feet, chair and hips remain planted throughout.
-function parent(g,cam,u,v,mother,time) {
+function parent(g,cam,{u,v,mother,buffers},time) {
   const t=time+(mother ? 2.1 : 0)
   const facing=mother ? 1 : -1
   const yaw=mother ? 1.27 : -1.04
   const position=cam.ground(u,v)
-  const {loft,limb,ball,screen,finish,px}=figure(g,cam,position,yaw,fabrics)
+  const {loft,limb,ball,screen,finish,px}=figure(g,cam,position,yaw,fabrics,buffers)
   const breath=sin(1.63*t)*.006
   const relax=.5+.5*cos(.73*t)
   const shoulder=(mother ? .929 : .992)+breath
@@ -137,6 +137,12 @@ function parent(g,cam,u,v,mother,time) {
 // Cache the small patch containing both chairs. The slow gestures need
 // fewer pose updates than the walker, even on a fast display.
 export function createPond(cam) {
+  // Mobile browsers can defer both canvas copies until the patch is
+  // composited. Keep each parent's source intact until the next pose.
+  const seats=[
+    {u:571,v:532,mother:false,buffers:new Map()},
+    {u:438,v:539,mother:true,buffers:new Map()}
+  ]
   const patch=document.createElement('canvas')
   patch.width=460
   patch.height=352
@@ -148,8 +154,7 @@ export function createPond(cam) {
     if(time-last>=1/12) {
       last=time
       ctx.clearRect(335,350,310,235)
-      parent(ctx,cam,571,532,false,time)
-      parent(ctx,cam,438,539,true,time)
+      for(const seat of seats) parent(ctx,cam,seat,time)
     }
     g.drawImage(patch,335,350,patch.width/1.5,patch.height/1.5)
     ripples(g,time)

@@ -36,10 +36,10 @@ for(let i=0;i<520;i++){
   }
 }
 
-// A frame can contain people at different distances. Reuse the three
-// possible surface sizes instead of allocating a fresh buffer per person.
-const surfaces=new Map()
-function surface(n) {
+// Cache each resolution across frames. Figures drawn together can
+// supply their own cache so one never overwrites another's canvas.
+const sharedSurfaces=new Map()
+function surface(n,surfaces=sharedSurfaces) {
   if(surfaces.has(n)) return surfaces.get(n)
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=n
@@ -52,10 +52,10 @@ function surface(n) {
 
 // Interpolate lighting across shared vertices instead of giving each
 // triangle a solid fill. Sample at pixel centres with barycentric weights.
-export function painter(g,x,y,px) {
+export function painter(g,x,y,px,buffers) {
   const density=clamp(Math.ceil(px*g.getTransform().d/40)*64,128,256)
   const n=Math.round(2.5*density)
-  const {canvas,g:ctx,image,pixels,depth}=surface(n)
+  const {canvas,g:ctx,image,pixels,depth}=surface(n,buffers)
   depth.fill(0)
   pixels.fill(0)
   const scale=density/px

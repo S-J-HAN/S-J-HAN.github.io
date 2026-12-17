@@ -178,7 +178,7 @@ const cord=['#4c5260','#727987','#a8adb2','#cac9c0','#e6ddc6','#fff0cc']
 // One lit, textured mesh renderer for the walker and the people at home.
 // The origin of each figure is the ground directly below its pose.
 const fabrics=new Set([jacket,denim,tee,shorts,navy,sweats])
-export function figure(g,camera,position,yaw,clothColors=fabrics) {
+export function figure(g,camera,position,yaw,clothColors=fabrics,buffers) {
   const {project, focal}=camera
   const px=focal/position[2]
   const toWorld=([x,y,z]) => add(position,[x*cos(yaw)+z*sin(yaw),y,x*sin(yaw)-z*cos(yaw)])
@@ -187,7 +187,7 @@ export function figure(g,camera,position,yaw,clothColors=fabrics) {
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
   const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
   const [x,y]=project(position)
-  const paint=painter(g,x,y,px)
+  const paint=painter(g,x,y,px,buffers)
   oval(g,'#15172759',x,y,px*.35,px*.075)
   const cast=new Path2D()
 
