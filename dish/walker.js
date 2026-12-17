@@ -3,44 +3,110 @@ import {painter} from './shading.js'
 
 const {sin,cos,PI} = Math
 
-// Schedule heel strikes by arc length. At each half-stride the planted
-// foot stays at one world point, including on the inside of the bend.
-export function footsteps(path,start,goal,distance,yaw) {
-  const span=goal-start
-  const count=Math.ceil(Math.abs(span)/.68)
-  if (!count || distance===goal || distance===start) return null
-  const phase=(distance-start)*count/span
+// Keep the current step's timing, support foot and trailing heel when a
+// click redirects a walk. Plan the next footfalls along the new route.
+export function planSteps(path,previous,distance,yaw,running=false) {
+  const phase=previous ? previous.phase(distance) : 0
+  const index=Math.round(phase)
+  path.running=running
+  const count=Math.ceil(phase+path.length/(running ? 1.13 : .68))
+  const step=path.length/(count-phase)
+  const contacts=[]
+  if (previous) {
+    // A runner can be airborne over the next landing. Both legs still
+    // need the footprint each pushed off from before the turn.
+    const start=Math.max(0,index-(running ? 2 : 1))
+    for (let i=start;i<=index;i++) contacts[i]=previous.contacts[i]
+  }
+  for(let i=previous ? index+1 : 0;i<=count;i++) {
+    contacts[i]=path.sample((i-phase)*step)
+  }
+  path.continuing=!!previous
+  path.phase=s=>phase+s/step
+  path.contacts=contacts
+  path.step=step
+  if (previous && phase>0) {
+    // Finish a landing that's already under way. Earlier in the swing,
+    // steer the shoe smoothly from the old pose toward its new footprint.
+    if (phase-index>.15 && index+1<count && previous.contacts[index+1]) {
+      contacts[index+1]=previous.contacts[index+1]
+    }
+    const before=footsteps(previous,distance,yaw)
+    const after=footsteps(path,0,yaw)
+    path.correction={}
+    for(const side of [-1,1]) {
+      path.correction[side]=before[side].map((value,i)=>value-(after[side][i]??0))
+    }
+  }
+}
+
+export function footsteps(path,distance,yaw) {
+  const phase=path.phase(distance)
+  if (distance===path.length || phase===0) return null
+  const count=path.contacts.length-1
   const origin=path.sample(distance).position
-  const sign=Math.sign(span)
   function contact(i,side) {
-    const {position,dir}=path.sample(start+span*i/count)
-    const dx=position[0]-origin[0]-.09*side*dir[2]*sign
-    const dz=position[2]-origin[2]+.09*side*dir[0]*sign
+    const {position,dir}=path.contacts[i]
+    const dx=position[0]-origin[0]-.09*side*dir[2]
+    const dz=position[2]-origin[2]+.09*side*dir[0]
     // Transform the contact and sole direction back into the hip frame.
-    const angle=Math.atan2(dir[0]*sign,-dir[2]*sign)-yaw
+    const angle=Math.atan2(dir[0],-dir[2])-yaw
     return [dx*cos(yaw)+dz*sin(yaw),0,dx*sin(yaw)-dz*cos(yaw),Math.atan2(sin(angle),cos(angle))]
   }
-  const length=clamp(Math.abs(span)/count/.63)
-  const feet=stride(count,phase,contact,.067*length)
-  // Roll the shoe around its heel on landing and the ball on push-off.
-  // The contact point, rather than the ankle, stays on the asphalt.
-  const index=Math.round(phase)
-  const planted=index%2===0 ? -1 : 1
-  const fraction=phase-index+.5
-  const ease=t=>.5-.5*cos(PI*clamp(t))
-  function roll(side,angle,anchor) {
-    const foot=feet[side], twist=foot[3]
-    const dz=anchor*(1-cos(angle))-.084*sin(angle)
-    foot[0]+=dz*sin(twist)
-    foot[1]+=.084*(cos(angle)-1)-anchor*sin(angle)
-    foot[2]+=dz*cos(twist)
-    foot[4]=(foot[4]||0)+angle
+  const length=clamp(path.step/.63)
+  const feet=path.running ? runStride(count,phase,contact,path.step) : stride(count,phase,contact,.067*length)
+  if (!path.running) {
+    // Roll the shoe around its heel on landing and the ball on push-off.
+    // The contact point, rather than the ankle, stays on the asphalt.
+    const index=Math.round(phase)
+    const planted=index%2===0 ? -1 : 1
+    const fraction=phase-index+.5
+    const ease=t=>.5-.5*cos(PI*clamp(t))
+    function roll(side,angle,anchor) {
+      const foot=feet[side], twist=foot[3]
+      const dz=anchor*(1-cos(angle))-.084*sin(angle)
+      foot[0]+=dz*sin(twist)
+      foot[1]+=.084*(cos(angle)-1)-anchor*sin(angle)
+      foot[2]+=dz*cos(twist)
+      foot[4]=(foot[4]||0)+angle
+    }
+    if(index>0) roll(planted,.14*length*ease(1-fraction/.23),-.087)
+    if(index<count) roll(planted,-.39*length*ease((fraction-.81)/.35),.196)
+    const t=index===0 ? phase*2 : index===count ? 1-(count-phase)*2 : fraction
+    if(index>0) roll(-planted,-.39*length*ease((t+.19)/.35)*ease((.54-t)/.38),.196)
+    if(index<count) roll(-planted,.14*length*ease((t-.68)/.32),-.087)
   }
-  if(index>0) roll(planted,.14*length*ease(1-fraction/.23),-.087)
-  if(index<count) roll(planted,-.39*length*ease((fraction-.81)/.35),.196)
-  const t=index===0 ? phase*2 : index===count ? 1-(count-phase)*2 : fraction
-  if(index>0) roll(-planted,-.39*length*ease((t+.19)/.35)*ease((.54-t)/.38),.196)
-  if(index<count) roll(-planted,.14*length*ease((t-.68)/.32),-.087)
+  if(path.correction && distance<.22) {
+    const weight=.5+.5*cos(PI*distance/.22)
+    for(const side of [-1,1]) {
+      path.correction[side].forEach((shift,i)=>{
+        feet[side][i]=(feet[side][i]??0)+shift*weight
+      })
+    }
+  }
+  return feet
+}
+
+// Each foot lands on its planned footprint for part of a step. Between
+// contacts both feet leave the ground, with the heel high on recovery.
+function runStride(count,phase,contact,step) {
+  const feet={}
+  const effort=clamp(Math.min(phase,count-phase)*1.8)*clamp(step/.86)
+  feet.run=effort
+  feet.bounce=sin(phase*PI)**2
+  feet.swing=sin(phase*PI)*effort
+  for (const side of [-1,1]) {
+    const even=side<0 ? 0 : 1
+    const last=Math.floor((phase-even)/2)*2+even
+    const a=Math.max(0,last), b=Math.min(count,last+2)
+    const start=last<0 ? 0 : a+.29, end=last+2>count ? count : b-.29
+    const t=clamp((phase-start)/(end-start))
+    const lift=sin(PI*t)
+    const p=between(contact(a,side),contact(b,side),t*t*(3-2*t)-.043*lift*lift)
+    p[4]=effort*lift*(-.45-.87*cos(PI*t))
+    p[1]=effort*lift*(.21+lift*(.14+.22*cos(PI*t)))
+    feet[side]=p
+  }
   return feet
 }
 
@@ -54,7 +120,13 @@ export function pivotFeet(turn) {
     const a=angle*(i/count-progress)
     return [x*cos(a)+z*sin(a),0,z*cos(a)-x*sin(a),twist+a]
   }
-  return stride(count,progress*count,contact,.058,initial)
+  const feet=stride(count,progress*count,contact,.058,initial)
+  if (initial?.run) {
+    feet.run=initial.run*(1-progress)
+    feet.swing=initial.swing*(1-progress)
+    feet.bounce=initial.bounce*(1-progress)
+  }
+  return feet
 }
 
 function stride(count,phase,contact,height,initial) {
@@ -95,8 +167,10 @@ const hair=['#070911','#0b0d14','#10121a','#181a22','#252830','#474851']
 const shoe=['#696873','#939198','#c4c0b8','#e0d5c3','#f6e6c8','#fff8e0']
 const rubber=['#554d52','#746968','#978983','#c1b0a1','#e3cdb6','#fff1db']
 const ink='#181923'
+const tee=['#090c15','#101421','#191e29','#272b34','#40424b','#777371']
+const shorts=['#080a12','#10121b','#181a22','#242831','#393b44','#67635d']
 
-export function drawWalker(g, camera, position, yaw, feet, time) {
+export function drawWalker(g, camera, position, yaw, feet, time, runner=false) {
   const {project, focal}=camera
   const px=focal/position[2]
   const toWorld=([x,y,z]) => add(position,[x*cos(yaw)+z*sin(yaw),y,x*sin(yaw)-z*cos(yaw)])
@@ -136,7 +210,7 @@ export function drawWalker(g, camera, position, yaw, feet, time) {
   // Derive a single smooth normal at each vertex from neighbouring
   // sections of the garment, including at the knee and elbow.
   function loft(rows,palette,count=16,gap=0,twist=0,pitch=0) {
-    const cloth=palette===jacket || palette===denim
+    const cloth=palette===jacket || palette===denim || palette===tee || palette===shorts
     const rings=rows.map(([x,y,z,w,d],i)=>Array.from({length:count+1},(_,j)=>{
       const a=gap+(2*PI-2*gap)*j/count
       const crease=cloth ? .008*sin(i*2.7+a*4)*sin(PI*j/count) : 0
@@ -164,9 +238,17 @@ export function drawWalker(g, camera, position, yaw, feet, time) {
       return [x,y+t*h,z,k*w,k*d]
     }),color,12)
   }
-  const step=feet ? clamp((feet[1][2]-feet[-1][2])/.68,-1,1) : 0
-  const sway=feet ? (feet[-1][1]-feet[1][1])*.25 : .006*sin(time*1.35)
-  const hip=.941-.047*step*step
+  // Rotate the mesh cross sections with the limb so a raised forearm
+  // retains its thickness even as the elbow swings through horizontal.
+  function limb(start,end,rows,palette) {
+    const pitch=Math.atan2(start[2]-end[2],end[1]-start[1])
+    loft(rows.map(([t,w,d=w])=>[...between(start,end,t),w,d]),palette,12,0,0,pitch)
+  }
+  const run=feet?.run ?? 0
+  const lean=run*.091
+  const step=feet?.swing ?? (feet ? clamp((feet[1][2]-feet[-1][2])/.68,-1,1) : 0)
+  const sway=feet ? (feet[-1][1]-feet[1][1])*(runner ? .056 : .25) : .006*sin(time*1.35)
+  const hip=run ? .941+run*(-.089+.09*feet.bounce) : .941-.047*step*step
   for (const side of [-1,1]) {
     const [ax,lift,foot,twist,pitch=0]=feet?.[side] ?? [side*.09,0,0,0]
     const ankle=.086+lift
@@ -181,13 +263,22 @@ export function drawWalker(g, camera, position, yaw, feet, time) {
     const knee=[(hx+ax)/2,(hip+ankle)/2+dz*bend/reach,(hz+foot)/2+dy*bend/reach]
     const shin=t=>between(knee,[ax,ankle,foot],t)
     const thigh=t=>between(knee,[hx,hip,hz],t)
-    // Let the fabric bridge the bent joint in a continuous curve.
-    const fold=t=>between(between(shin(.32),knee,t),between(knee,thigh(.32),t),t)
-    loft([[...shin(1),.071,.071],[...shin(.85),.08,.082],[...shin(.59),.081,.084],
-      [...fold(0),.083,.086],[...fold(.25),.083,.088],[...fold(.5),.082,.088],
-      [...fold(.75),.084,.089],[...fold(1),.089,.095],[...thigh(.67),.1,.11],
-      [...thigh(.83),.094,.105],[...thigh(1.02),.084,.09]],denim)
-    loft([[...shin(.97),.078,.078],[...shin(.94),.082,.082],[...shin(.86),.083,.087]],cuff)
+    if (runner) {
+      limb(shin(1),knee,[[0,.038],[.23,.042],[.54,.061,.066],[.7,.064,.07],[.95,.054]],skin)
+      ball(knee,.058,.063,.062,skin)
+      limb(knee,thigh(.65),[[0,.056,.061],[.43,.07,.078],[1,.08,.087]],skin)
+      limb(knee,thigh(1.08),[[.35,.094,.109],[.4,.098,.108],[.67,.102,.115],[1,.102,.109]],shorts)
+      limb(shin(1),shin(.69),[[0,.047],[.81,.048],[.9,.05],[1,.049]],shoe)
+      limb(shin(.76),shin(.74),[[0,.049],[1,.05]],tee)
+    } else {
+      // Let the fabric bridge the bent joint in a continuous curve.
+      const fold=t=>between(between(shin(.32),knee,t),between(knee,thigh(.32),t),t)
+      loft([[...shin(1),.071,.071],[...shin(.85),.08,.082],[...shin(.59),.081,.084],
+        [...fold(0),.083,.086],[...fold(.25),.083,.088],[...fold(.5),.082,.088],
+        [...fold(.75),.084,.089],[...fold(1),.089,.095],[...thigh(.67),.1,.11],
+        [...thigh(.83),.094,.105],[...thigh(1.02),.084,.09]],denim)
+      loft([[...shin(.97),.078,.078],[...shin(.94),.082,.082],[...shin(.86),.083,.087]],cuff)
+    }
     const sole=(h,z,w,d)=>{
       const dz=z*cos(pitch)-h*sin(pitch)
       return [ax+dz*sin(twist),ankle+h*cos(pitch)+z*sin(pitch),foot+dz*cos(twist),w,d]
@@ -201,6 +292,22 @@ export function drawWalker(g, camera, position, yaw, feet, time) {
       ball(lace,.031,.006,.032,shirt)
     }
 
+    if (runner) {
+      const angle=run*(-.26-.89*s)
+      const bend=angle+.19+run*1.34
+      const shoulder=[side*.196+sway,hip+.436,lean-.039*s]
+      const elbow=[side*.24+sway,shoulder[1]-.302*cos(angle),shoulder[2]+.302*sin(angle)]
+      const wrist=[side*(.249-.055*run*(1-s)/2)+sway,elbow[1]-.246*cos(bend),elbow[2]+.246*sin(bend)]
+      limb(elbow,shoulder,[[0,.045],[.5,.058],[.79,.055]],skin)
+      ball(elbow,.045,.047,.045,skin)
+      limb(wrist,elbow,[[0,.032],[.47,.043],[.76,.052],[1,.044]],skin)
+      if (side<0) limb(wrist,elbow,[[.06,.039],[.21,.042]],tee)
+      const hand=between(elbow,wrist,1.22)
+      ball(hand,.04,.062,.051,skin)
+      ball([hand[0]-side*.025,hand[1]+.01,hand[2]+.021],.024,.039,.029,skin)
+      limb(elbow,shoulder,[[.41,.072,.08],[.49,.074,.081],[.87,.079,.09],[1,.065,.07],[1.1,.031]],tee)
+      continue
+    }
     const shoulder=hip+.453-.012*s, elbow=hip+.169+.026*s*s
     const armZ=-s*.218
     const sx=side*.202+sway, ex=side*.247+sway
@@ -214,30 +321,38 @@ export function drawWalker(g, camera, position, yaw, feet, time) {
       [sx-side*.019,shoulder-.024,-.057*s,.07,.078],
       [sx-side*.065,shoulder+.005,-.046*s,.019,.036]],jacket)
   }
-  const torso=(y,z,w,d)=>[sway,y+hip,z,w,d]
-  const chest=[torso(-.073,.002,.239,.167),torso(.041,0,.23,.154),torso(.078,.005,.21,.147),
-    torso(.277,.012,.222,.148),torso(.395,.012,.226,.139),
-    torso(.45,.012,.203,.123),torso(.502,.017,.084,.091)]
-  const gap=.40
-  // A separate, softly folded T-shirt is visible between the jacket edges.
-  loft([torso(-.047,.004,.191,.147),torso(.005,.007,.199,.155),
-    torso(.044,.002,.199,.144),torso(.065,.001,.192,.148),
-    torso(.096,0,.186,.14),torso(.127,-.002,.19,.147),
-    torso(.18,.007,.193,.14),torso(.319,.013,.206,.142),
-    torso(.417,.012,.184,.128),torso(.477,.014,.088,.091),
-    torso(.483,.014,.075,.08)],shirt,10,PI-.86,PI)
-  loft(chest,jacket,22,gap)
-  for(let j=1;j<=4;j++) {
-    const [,y,z,w,d]=chest[j]
-    ball([sway+w*sin(gap+.06),y,z+d*cos(gap+.06)+.004],.009,.009,.005,collar)
-  }
+  const torso=(y,z,w,d)=>[sway,y+hip,z+lean*y*2,w,d]
+  if (runner) {
+    loft([torso(-.125,0,.188,.125),torso(-.045,0,.202,.143),torso(.048,0,.181,.129)],shorts)
+    loft([torso(-.049,.004,.208,.143),torso(-.024,.004,.21,.145),torso(.016,.011,.198,.14),
+      torso(.122,.004,.184,.125),torso(.192,0,.188,.134),torso(.328,.012,.213,.137),
+      torso(.407,.009,.215,.126),torso(.451,.009,.198,.115),torso(.488,.017,.098,.089),
+      torso(.49,.016,.079,.075)],tee,22)
+  } else {
+    const chest=[torso(-.073,.002,.239,.167),torso(.041,0,.23,.154),torso(.078,.005,.21,.147),
+      torso(.277,.012,.222,.148),torso(.395,.012,.226,.139),
+      torso(.45,.012,.203,.123),torso(.502,.017,.084,.091)]
+    const gap=.40
+    // A separate, softly folded T-shirt is visible between the jacket edges.
+    loft([torso(-.047,.004,.191,.147),torso(.005,.007,.199,.155),
+      torso(.044,.002,.199,.144),torso(.065,.001,.192,.148),
+      torso(.096,0,.186,.14),torso(.127,-.002,.19,.147),
+      torso(.18,.007,.193,.14),torso(.319,.013,.206,.142),
+      torso(.417,.012,.184,.128),torso(.477,.014,.088,.091),
+      torso(.483,.014,.075,.08)],shirt,10,PI-.86,PI)
+    loft(chest,jacket,22,gap)
+    for(let j=1;j<=4;j++) {
+      const [,y,z,w,d]=chest[j]
+      ball([sway+w*sin(gap+.06),y,z+d*cos(gap+.06)+.004],.009,.009,.005,collar)
+    }
 
-  loft([torso(.396,.009,.15,.151),torso(.514,.019,.091,.097)],collar,11,.46)
-  for (const side of [-1,1]) {
-    const lapel=(x,y,z)=>[sway+side*x,hip+y,z]
-    const flap=[lapel(.086,.344,.162),lapel(.052,.439,.16),
-      lapel(.083,.512,.106),lapel(.144,.422,.131)]
-    face(side>0 ? flap : flap.reverse(),collar)
+    loft([torso(.396,.009,.15,.151),torso(.514,.019,.091,.097)],collar,11,.46)
+    for (const side of [-1,1]) {
+      const lapel=(x,y,z)=>[sway+side*x,hip+y,z]
+      const flap=[lapel(.086,.344,.162),lapel(.052,.439,.16),
+        lapel(.083,.512,.106),lapel(.144,.422,.131)]
+      face(side>0 ? flap : flap.reverse(),collar)
+    }
   }
   loft([torso(.459,.014,.066,.07),torso(.61,.04,.062,.07)],skin)
 
@@ -245,7 +360,7 @@ export function drawWalker(g, camera, position, yaw, feet, time) {
   const turn=.07*sin(time*.91)*(feet ? .2 : 1)
   const headSize=1.07
   function head(x,y,z) {
-    return [sway+headSize*(x*cos(turn)+z*sin(turn)),headY+headSize*(y+.17*z),.04+headSize*(z*cos(turn)-x*sin(turn)-.17*y)]
+    return [sway+headSize*(x*cos(turn)+z*sin(turn)),headY+headSize*(y+.17*z),.04+lean*1.26+headSize*(z*cos(turn)-x*sin(turn)-.17*y)]
   }
   const headRow=(y,z,w,d)=>[...head(0,y,z),w*headSize,d*headSize]
   loft([headRow(-.124,.049,.032,.039),headRow(-.087,.032,.074,.076),

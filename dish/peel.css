@@ -8,9 +8,10 @@
   initial-value: 0;
   inherits: false;
 }
+:root { --corner-size: clamp(50px, 5.5vw, 72px) }
 #corner {
-  --fold: clamp(50px, 5.5vw, 72px);
-  --side: calc(var(--fold) * (1 + max(var(--unfold, 0), var(--lift, 0))));
+  --fold: var(--corner-size);
+  --side: var(--fold);
   position: fixed;
   container-type: size;
   inset: 0;
@@ -19,6 +20,29 @@
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+}
+#peel-note {
+  position: absolute;
+  top: clamp(17px, 5vw - 34px, 33px);
+  right: calc(var(--corner-size) + 18px);
+  width: 218px;
+  color: #38506d;
+  pointer-events: none;
+  user-select: none;
+}
+#corner:is([hidden],.dragging,.turning,.open) + #peel-note { display: none }
+/* Only keep the note fixed when it fits beside the text column. */
+@media (min-width: 1460px) {
+  #peel-note { position: fixed }
+}
+@media (max-width: 640px) {
+  #peel-note {
+    top: 3px;
+    right: calc(var(--corner-size) + 12px);
+    width: 174px;
+    stroke-width: 2.3;
+  }
+  .note-arrow { transform: rotate(28deg); transform-origin: 202px 17px }
 }
 #corner button {
   position: absolute;
@@ -47,13 +71,14 @@
   overflow: visible;
   filter: var(--shadow);
 }
-#corner:is(.dragging,.turning) #paper svg { filter: drop-shadow(-6px 8px 12px #273a5a40) }
+#corner:is(.dragging,.turning) #paper svg { filter: drop-shadow(var(--cast, -6px 8px) 12px #273a5a40) }
 #pull { width: 100%; height: 100%; cursor: grab }
 #pull:active { cursor: grabbing }
 #corner:not(.ready) #walk canvas { visibility: hidden }
 #corner.open #paper, #corner.turning #pull { display: none }
 @media (prefers-reduced-motion: no-preference) {
   #corner:not(.open,.turning,.dragging) {
+    --side: calc(var(--fold) * (1 + max(var(--unfold, 0), var(--lift, 0))));
     --hint: 10s 1.1s cubic-bezier(.42, 0, .32, 1) infinite;
     animation: ease-fold var(--hint);
     transition: --lift .46s cubic-bezier(.22, .61, .36, 1);
@@ -111,10 +136,52 @@
   transition: background .2s, opacity .25s;
 }
 #corner #walk-close:hover { background: #20355366 }
-#corner:not(.open) #walk-close { opacity: 0; pointer-events: none }
-#walk-tip {
+#corner:not(.open) :is(#walk-close,#places) { visibility: hidden }
+#places {
   position: absolute;
-  bottom: max(24px, env(safe-area-inset-bottom));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  border-radius: 28px;
+  padding: 1px 3px;
+  color: #fffcef;
+  background: #1e2938c4;
+  box-shadow: inset 0 0 0 1px #ffffff36, 0 2px 12px #14213525;
+  backdrop-filter: blur(10px);
+  font: 600 15px/1.3 var(--bfont);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#places span { min-width: 132px }
+#corner #places button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background .16s;
+}
+#corner #places button:disabled {
+  color: #959ba3;
+  cursor: default;
+}
+@media (hover:hover) {
+  #places button:enabled:hover { background: #ffffff2b }
+}
+#places button:enabled:active { background: #ffffff45 }
+#places button:focus-visible { outline: 2px solid #fffcef; outline-offset: -3px }
+@media (max-height: 560px) {
+  #places { bottom: max(6px, env(safe-area-inset-bottom)) }
+}
+#place-error:empty { display: none }
+#place-error {
+  position: absolute;
+  top: max(20px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   border-radius: 24px;
@@ -125,10 +192,7 @@
   color: #fffbef;
   font: 500 14px/1.45 var(--bfont);
   pointer-events: none;
-  opacity: 0;
-  transition: opacity .4s;
 }
-#corner.open #walk-tip.show { opacity: 1 }
 /* Let the corner scroll out with the heading if it would cover the text column. */
 @media (max-width: 1040px) {
   #corner:not(.dragging,.turning,.open) { position: absolute }

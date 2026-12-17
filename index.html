@@ -57,7 +57,7 @@
   .phone-br{display:none}   /* the phone-only line break and one-space indent in the name */
 
   @media (max-width:640px){
-    .wrap{padding:32px 24px 56px}
+    .wrap{padding:48px 24px 56px}
     /* Intro: headshot beside the name (set on two lines), blurb and links across the full width below.
        The photo spans exactly from the top of the capitals (.16 of the font size below the name's top) to the
        baseline of the second line (1.94 below it). */
@@ -84,16 +84,25 @@
   <div id="sky">
     <section id="walk" role="dialog" aria-modal="true" aria-label="A walk at the Stanford Dish" hidden>
       <canvas tabindex="-1" aria-label="Click or tap the path to walk. Use the up and down arrow keys to walk, Home or End to leave the trail, and Escape to return."></canvas>
-      <p id="walk-tip"></p>
+      <p id="place-error" role="alert"></p>
       <button type="button" id="walk-close" aria-label="Return to homepage" title="Return to homepage (Esc)">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
       </button>
+      <div id="places" role="group" aria-label="Switch places">
+        <button type="button" aria-label="Previous place" disabled>
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg>
+        </button>
+        <span aria-live="polite">Stanford Dish</span>
+        <button type="button" aria-label="Next place">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg>
+        </button>
+      </div>
     </section>
   </div>
   <div id="paper">
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <defs>
-        <linearGradient id="back" x1="0" y1="1" x2="1" y2="0">
+        <linearGradient id="back" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="100" y2="0">
           <stop stop-color="#fff"/>
           <stop offset=".18" stop-color="#fbfcfd"/>
           <stop offset=".38" stop-color="#e4e8ed"/>
@@ -103,9 +112,29 @@
       </defs>
       <path id="curl" fill="url(#back)" d="M0 0Q10 39 4 96Q61 90 100 100Z"/>
     </svg>
-    <button type="button" id="pull" aria-label="Peel back the corner for a walk at the Stanford Dish" aria-controls="walk" aria-haspopup="dialog"></button>
+    <button type="button" id="pull" aria-label="Places I cherish. Peel back the corner to explore." aria-controls="walk" aria-haspopup="dialog"></button>
   </div>
 </div>
+<svg id="peel-note" viewBox="0 0 254 46" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <title>Places I cherish</title>
+  <g transform="translate(1 10) rotate(-3.5)">
+    <path d="M9 6Q5 18 3 27M2 10C8 4 22 2 21 9Q20 15 6 18
+      M22 20C27 14 31 3 29 3C26 3 18 25 23 25Q25 25 28 21
+      M38 16C36 11 28 19 29 24C31 27 36 20 39 15Q35 30 43 22
+      M51 16C50 11 42 19 44 24Q46 28 55 20
+      M55 21C62 21 65 12 60 14C55 16 51 29 62 24L66 21
+      M75 14C72 13 65 17 69 19C77 23 68 27 65 24"/>
+    <path d="M88 7Q92 7 101 6M95 7L89 24M83 25Q89 23 96 24"/>
+    <path d="M115 16C113 10 105 20 107 24Q109 27 118 20
+      M125 4Q120 18 117 25C123 16 131 8 127 19Q123 30 133 21
+      M133 21C140 20 143 12 138 14C133 16 129 30 142 23
+      M147 14L144 25C146 20 153 12 155 15
+      M159 15Q152 31 163 21M161 9L161.4 8
+      M173 14C169 13 163 17 167 19C176 23 165 27 163 24
+      M182 3Q178 15 174 25C181 15 188 10 184 20Q181 29 190 22"/>
+  </g>
+  <path class="note-arrow" d="M202 17C212 33 234 28 249 11M236 14Q244 13 250 10Q248 16 248 23"/>
+</svg>
 <div class="wrap">
 
   <section class="intro">

@@ -1,7 +1,9 @@
-import {H, camera, clamp, horizon, mix, oval, polygon, trail} from './world.js'
+import {H, camera, clamp, horizon, mix, oval, polygon, route, trail} from './world.js'
 import {margin, paint, straw} from './landscape.js'
 import {telescope} from './telescope.js'
-import {drawWalker, footsteps, pivotFeet} from './walker.js'
+import {drawWalker, footsteps, pivotFeet, planSteps} from './walker.js'
+import {loadPark, paintPark, parkTrack} from './park.js'
+import {traffic} from './traffic.js'
 
 const {sin,cos,abs,PI} = Math
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -42,12 +44,83 @@ function swifts(g,width,t) {
 
 export async function createScene(view) {
   const canvas = view.querySelector('canvas')
-  const tip = view.querySelector('p')
+  const places=view.querySelector('#places')
+  const [previous,next]=places.querySelectorAll('button')
+  const message=view.querySelector('#place-error')
+  const dish=await createPlace(view,canvas,false)
+  let park, current=dish, open=false, errorTimer
+  function clearError() {
+    clearTimeout(errorTimer)
+    message.textContent=''
+  }
+  function startPlace(destination) {
+    const focused=places.contains(document.activeElement)
+    current=destination
+    previous.disabled=current===dish
+    next.disabled=current===park
+    if (focused) (previous.disabled ? next : previous).focus({preventScroll:true})
+    current.start()
+  }
+  async function switchPlace(event) {
+    if (!open || event.currentTarget.disabled || places.ariaBusy==='true') return
+    clearError()
+    places.ariaBusy='true'
+    const toPark=event.currentTarget===next
+    try {
+      if (toPark && !park) {
+        await loadPark()
+        park=await createPlace(view,canvas,true)
+      }
+      if (!open) return
+      const destination=toPark ? park : dish
+      await destination.resize()
+      if (!open) return
+      // Fade the old painting away while the new one is already interactive.
+      if (!reduced.matches) {
+        const still=canvas.cloneNode()
+        still.removeAttribute('tabindex')
+        still.setAttribute('aria-hidden','true')
+        still.style.cssText='position:absolute;inset:0;pointer-events:none'
+        still.getContext('2d').drawImage(canvas,0,0)
+        canvas.after(still)
+        still.animate([{opacity:1},{opacity:0}],{duration:310,easing:'ease-out'}).onfinish=()=>still.remove()
+      }
+      current.stop()
+      startPlace(destination)
+    } catch (error) {
+      console.error('Unable to switch places',error)
+      if (open) {
+        message.textContent='Couldn’t load this place. Try again.'
+        errorTimer=setTimeout(clearError,3600)
+      }
+    } finally {
+      places.ariaBusy='false'
+    }
+  }
+  for (const button of [previous,next]) button.addEventListener('click',switchPlace)
+  return {
+    render:dish.render,
+    start() {
+      open=true
+      startPlace(dish)
+      loadPark().catch(()=>{}) // Retry on selection if preloading failed.
+    },
+    stop() {
+      open=false
+      clearError()
+      current.stop()
+    }
+  }
+}
+
+async function createPlace(view,canvas,park) {
+  const label=view.querySelector('#places span')
   const g = canvas.getContext('2d')
-  let width, height, resolution, cam, path, field, distance, target
-  let first, last, time=1, start, yaw=-.43, pivot=null
-  let frame, previous, tipTimer, resizing, revision=0, dirty=true
-  let pan=0, zoom=1, hover=null, marker=null, active=false
+  let width, height, resolution, cam, path, field, current, target, walk, travelled=0
+  let first, last, time=1, yaw=park ? .67 : -.43, pivot=null
+  let frame, previous, resizing, revision=0, dirty=true
+  let pan=0, zoom=1, pointer=null, active=false
+  let visitors, spawn
   const peaks = document.createElement('canvas')
 
   async function resize() {
@@ -56,7 +129,10 @@ export async function createScene(view) {
     if (width===w/h*H && height===h) return
     const aspect=w/h
     const density = Math.min(2, devicePixelRatio, 2048/h, 3100/w)
-    const next = await hillside(aspect*H,h*density/H)
+    const nextWidth=aspect*H, scale=h*density/H
+    const track=park && parkTrack(nextWidth,h)
+    const next=park ? {ground:document.createElement('canvas')} : await hillside(nextWidth,scale)
+    if (park) paintPark(next.ground,await loadPark(),track,scale)
     if (rev!==revision) {
       next.ground.close?.()
       return
@@ -64,91 +140,115 @@ export async function createScene(view) {
     field?.ground.close?.()
     field=next
     height=h
-    width=aspect*H
-    resolution=h*density/H
-    cam=camera(width)
-    // Keep both walker and destination on the same part of the bend on rotation.
-    const before=path
-    path=trail(cam)
+    width=nextWidth
+    resolution=scale
+    const before=path, oldCamera=cam
+    cam=park ? track.cam : camera(width)
+    path=park ? track.path : trail(cam)
+    if (park) {
+      visitors=traffic(path,cam)
+      spawn=path.locate(cam.ground(width*.51,track.y+18))
+    } else spawn=path.sample(path.points[100].length)
     const oldFirst=first, oldLast=last
-    const remap = s => {
-      if (!before) return path.points[100].length
-      if (s===oldFirst) return first
-      if (s===oldLast) return last
-      const index=before.points.findIndex(p=>p.length>=s)
-      return path.points.at(index).length
+    const remap = p => {
+      if (!before) return spawn
+      if (p.s===oldFirst) return path.sample(first)
+      if (p.s===oldLast) return path.sample(last)
+      if (park) {
+        const x=oldCamera.project(p.position)[0]/oldCamera.width
+        const at=path.locate(cam.ground(x*width,track.y))
+        return path.sample(at.s,p.offset*path.half/before.half)
+      }
+      const index=before.points.findIndex(point=>point.length>=p.s)
+      const s=path.points.at(index).length
+      return path.sample(clamp(s,first,last),p.offset*path.half/before.half)
     }
-    first=path.points.find(p=>cam.project(p.position)[1]<1160).length
-    last=path.points.find(p=>cam.project(p.position)[0]>width+155 && p.length>path.length*.5)?.length ?? path.length
-    start=clamp(remap(start),first,last)
-    distance=clamp(remap(distance),first,last)
-    target=clamp(remap(target),first,last)
-    marker=hover=null
-    canvas.width=peaks.width=Math.round(w*density)
-    canvas.height=Math.round(h*density)
-    peaks.height=Math.round(502*resolution)
-    const bg=peaks.getContext('2d')
-    bg.scale(resolution,resolution)
-    telescope(bg,cam)
-    render()
+    first=park ? 0 : path.points.find(p=>cam.project(p.position)[1]<1160).length
+    last=park ? path.length : path.points.find(p=>cam.project(p.position)[0]>width+155 && p.length>path.length*.5)?.length ?? path.length
+    current=remap(current)
+    const destination=remap(target)
+    target=current
+    pointer=pivot=walk=null
+    go(destination)
+    if (!park) {
+      peaks.width=Math.round(w*density)
+      peaks.height=Math.round(502*resolution)
+      const bg=peaks.getContext('2d')
+      bg.scale(resolution,resolution)
+      telescope(bg,cam)
+    }
+    if (active) render()
   }
 
-  function render() {
+  function render(dt=0) {
     if (!field) return
+    const w=Math.round(width*resolution), h=Math.round(H*resolution)
+    if (canvas.width!==w || canvas.height!==h) {
+      canvas.width=w
+      canvas.height=h
+    }
     g.setTransform(resolution,0,0,resolution,0,0)
     g.clearRect(0,0,width,H)
     const center=width/2
     g.translate(center,horizon)
     g.scale(zoom,zoom)
     g.translate(-center,-horizon)
-    g.drawImage(peaks,0,0,width,502)
-    swifts(g,width,time)
-    // For a level film plane, moving the eye by x translates a point by
-    // -x*f/z. On the ground f/z = (screenY - horizon) / eyeHeight.
-    g.save()
-    g.transform(1,0,-pan/cam.height,1,pan*horizon/cam.height,0)
-    g.drawImage(field.ground,-margin,0,width+margin*2,H)
-    for(const stalk of field.grass) {
-      straw(g,stalk,.14*sin(stalk[0]*.017+time*2.26)+.12*sin(time*3))
+    if (park) {
+      g.drawImage(field.ground,0,0,width,H)
+      swifts(g,width,time)
+    } else {
+      g.drawImage(peaks,0,0,width,502)
+      swifts(g,width,time)
+      // For a level film plane, moving the eye by x translates a point by
+      // -x*f/z. On the ground f/z = (screenY - horizon) / eyeHeight.
+      g.save()
+      g.transform(1,0,-pan/cam.height,1,pan*horizon/cam.height,0)
+      g.drawImage(field.ground,-margin,0,width+margin*2,H)
+      for(const stalk of field.grass) {
+        straw(g,stalk,.14*sin(stalk[0]*.017+time*2.26)+.12*sin(time*3))
+      }
+      g.restore()
     }
-    g.restore()
     const eye=p=>[p[0]-pan,p[1],p[2]]
-    if (hover!==null || marker!==null) {
-      const s=marker ?? hover
-      const p=eye(path.sample(s).position)
+    function ring(point, preview) {
+      const p=eye(point.position)
       const [x,y]=cam.project(p)
       const r=clamp(cam.focal/p[2]*.215,12,28)
-      g.strokeStyle='#fff8e2e6'
-      g.lineWidth=2
+      g.strokeStyle=preview ? '#fff8e2bb' : '#fff8e2f0'
+      g.lineWidth=preview ? 1.5 : 2
       g.beginPath()
       g.ellipse(x,y,r,r*.48,0,0,2*PI)
       g.stroke()
-      oval(g,'#fff8e2df',x,y,r*.21,r*.11)
+      if (!preview) oval(g,'#fff8e2df',x,y,r*.21,r*.11)
     }
-    drawWalker(g,cam,eye(path.sample(distance).position),yaw,pose(),time)
+    const hover=pointer && pick(pointer,true)
+    const marked=walk && target.s!==first && target.s!==last
+    if (marked) ring(target,false)
+    if (hover && (!marked || separation(hover,target)>.35)) ring(hover,!!marked)
+    canvas.style.cursor=hover?'pointer':''
+    const draw=()=>drawWalker(g,cam,eye(current.position),yaw,pose(),time,park)
+    if (park) visitors(g,reduced.matches ? 0 : dt,current,draw)
+    else draw()
   }
 
   function pose() {
-    return pivot ? pivotFeet(pivot) : footsteps(path,start,target,distance,yaw)
+    if (pivot) return pivotFeet(pivot)
+    return walk && footsteps(walk,travelled,yaw)
   }
 
-  function heading() {
-    const {dir}=path.sample(distance)
-    const sign=Math.sign(target-distance)
-    return sign ? Math.atan2(dir[0]*sign,-dir[2]*sign) : yaw
+  function heading(dir) {
+    return Math.atan2(dir[0],-dir[2])
   }
 
-  function turnToFace(initial) {
-    const delta=heading()-yaw
-    const angle=Math.atan2(sin(delta),cos(delta))
-    pivot={angle,initial,from:yaw,progress:0,duration:Math.max(.23,abs(angle)/4.6)}
+  function separation(a,b) {
+    return Math.hypot(a.s-b.s,a.offset-b.offset)
   }
 
   function tick(now) {
     if (!active) return
     frame=requestAnimationFrame(tick)
     const dt=Math.min(.064,(now-previous)/1000)
-    const moving=distance!==target
+    const moving=!!walk
     if (!moving && !pivot && dt<1/26-.001) return
     if (!moving && !pivot && reduced.matches && !dirty) {
       previous=now
@@ -157,82 +257,95 @@ export async function createScene(view) {
     dirty=false
     previous=now
     if (!reduced.matches) time+=dt
-    const {position}=path.sample(distance)
+    const {position}=current
     if (pivot) {
       pivot.progress=clamp(pivot.progress+dt/pivot.duration)
       yaw=pivot.from+pivot.angle*pivot.progress
       if (pivot.progress===1) pivot=null
     } else if (moving) {
       // Ease into the first half-step and out of the last one.
-      const pace=1.42+.34*clamp((position[2]-8)/11)
-      const remaining=abs(target-distance)
-      const ramp=clamp(Math.min(abs(distance-start),remaining)/.4)
-      const advance=dt*pace*(.42+.58*ramp)
-      if (remaining<=advance) {
-        distance=target
-        marker=null
-      } else {
-        distance+=Math.sign(target-distance)*advance
-        yaw=heading()
+      const pace=park ? Math.min(3.25,walk.step*3.5+.55) : 1.42+.34*clamp((position[2]-8)/11)
+      const remaining=walk.length-travelled
+      const ramp=clamp(Math.min(walk.continuing ? .4 : travelled,remaining)/.4)
+      travelled=Math.min(walk.length,travelled+dt*pace*(.42+.58*ramp))
+      current=walk.sample(travelled)
+      const delta=heading(current.dir)-yaw
+      yaw+=clamp(Math.atan2(sin(delta),cos(delta)),-dt*6,dt*6)
+      if (travelled===walk.length) {
+        current=target
+        walk=null
       }
     }
-    if (!reduced.matches) {
+    if (!park && !reduced.matches) {
       const depth=clamp((position[2]-8)/14)
       pan=mix(pan,cam.narrow>.75 ? 0 : clamp((position[0]-1.45)*.073,-.62,.48),dt*2.7)
       zoom=mix(zoom,1+.085*depth,dt*2.8)
     }
-    render()
+    render(dt)
   }
 
-  function pick(e) {
+  function pick(e,preview=false) {
     if (!active) return null
     const k=H/height
     const v=(e.clientY*k-horizon)/zoom+horizon
     const x=(e.clientX*k-width/2)/zoom+width/2+pan*(v-horizon)/cam.height
     if(v<410) return null
-    const [wx,,wz]=cam.ground(x,v)
-    let best=Infinity, s=null
-    for(const p of path.points) {
-      const [u,y]=cam.project(p.position)
-      const d=Math.hypot(u-x,y-v)
-      if(d<best) {
-        best=d
-        s=p.length
-      }
+    // Undo the camera transform, then intersect the whole paved ribbon.
+    const point=path.locate(cam.ground(x,v))
+    const [u,y]=cam.project(point.position)
+    // Give small touch targets on the distant road a little extra room.
+    if (Math.hypot(u-x,y-v)>(e.pointerType==='touch' ? 18 : 5)*k) return null
+    // Only the ends at the very edge of the screen lead off the trail.
+    if (preview) return point
+    const edge=Math.max(16*k,width*.018)
+    if (park) {
+      if (x<edge) return path.sample(first,point.offset)
+      if (width-x<edge) return path.sample(last,point.offset)
+      return point
     }
-    // Allow a fingertip's worth of slop, even on the far side of the bend.
-    if(best>Math.max(22*k,16) && !path.points.some(({position:p})=>
-      Math.hypot(wx-p[0],wz-p[2]) < path.half*1.15)) return null
-    const edge=Math.max(32*k,width*.04)
-    if(v<620 && width-e.clientX*k<edge) return last
-    if(v>765 && (width-e.clientX*k<edge || H-e.clientY*k<Math.max(38,30*k))) return first
-    return clamp(s,first,last)
+    if(v<620 && width-e.clientX*k<edge) return path.sample(last)
+    if(v>765 && (width-e.clientX*k<edge || H-e.clientY*k<Math.max(18,16*k))) return path.sample(first)
+    return point
   }
 
-  function go(s) {
-    if(s===null) return
-    tip.classList.remove('show')
-    if (s===target) return
-    const initial=pose()
-    start=distance
-    target=clamp(s,first,last)
-    turnToFace(initial)
-    marker=target===distance || target===first || target===last ? null : target
-    hover=null
+  function go(next) {
+    if(!next || separation(next,target)<.01) return
+    dirty=true
+    pointer=null
+    if (separation(next,current)<.01) {
+      target=current
+      walk=pivot=null
+      return
+    }
+    const nextWalk=route(path,current,next)
+    const delta=heading(nextWalk.sample(0).dir)-yaw
+    const angle=Math.atan2(sin(delta),cos(delta))
+    // Keep moving if the new target is ahead. Pivot only to change heading.
+    const continuing=walk && !pivot && abs(angle)<.8 && nextWalk.length>.7
+    planSteps(nextWalk,continuing ? walk : null,travelled,yaw,park)
+    if (!continuing) {
+      pivot=abs(angle)<.04 ? null : {
+        angle,initial:pose(),from:yaw,progress:0,duration:park ? Math.max(.12,abs(angle)/8) : Math.max(.23,abs(angle)/4.6)
+      }
+    }
+    target=next
+    walk=nextWalk
+    travelled=0
   }
   canvas.addEventListener('click', e=>go(pick(e)))
   canvas.addEventListener('pointermove', e=>{
-    if(e.pointerType!=='mouse') return
+    if(!active || e.pointerType!=='mouse') return
     dirty=true
-    hover=pick(e)
-    canvas.style.cursor=hover===null?'':'pointer'
+    pointer={clientX:e.clientX,clientY:e.clientY}
   })
-  canvas.addEventListener('pointerleave', ()=>{ hover=null; dirty=true })
+  canvas.addEventListener('pointerleave', ()=>{ pointer=null; dirty=true })
   view.addEventListener('keydown',e=>{
-    const keys={ArrowUp:target+2, ArrowRight:target+2, ArrowDown:target-2, ArrowLeft:target-2, Home:first, End:last}
+    if (!active) return
+    const keys={ArrowUp:target.s+2, ArrowRight:target.s+2, ArrowDown:target.s-2, ArrowLeft:target.s-2, Home:first, End:last}
     if(Object.hasOwn(keys,e.key)) {
       e.preventDefault()
-      go(keys[e.key])
+      const s=clamp(keys[e.key],first,last)
+      go(path.sample(s,s===first || s===last ? 0 : target.offset))
     }
   })
   window.addEventListener('resize',()=>{
@@ -242,29 +355,28 @@ export async function createScene(view) {
   })
   await resize()
   return {
-    render,
+    render,resize,
     start() {
+      label.textContent=park ? 'Centennial Park' : 'Stanford Dish'
+      view.setAttribute('aria-label',park ? 'A run in Centennial Park, Sydney' : 'A walk at the Stanford Dish')
+      canvas.setAttribute('aria-label', (park ? 'Click or tap the track to run.' : 'Click or tap the path to walk.')+
+        ' Use the arrow keys to move, Home or End to leave the trail, and Escape to return.')
       dirty=true
       active=true
       resize()
+      render()
       previous=performance.now()
       frame=requestAnimationFrame(tick)
-    },
-    hint() {
-      tip.textContent=matchMedia('(pointer:coarse)').matches?'Tap the path to walk':'Click the path to walk'
-      tip.classList.add('show')
-      tipTimer=setTimeout(()=>tip.classList.remove('show'),4800)
     },
     stop() {
       active=false
       cancelAnimationFrame(frame)
-      clearTimeout(tipTimer)
-      tip.classList.remove('show')
-      start=distance=target=path.points[100].length
-      marker=hover=pivot=null
+      clearTimeout(resizing)
+      current=target=spawn
+      walk=pointer=pivot=null
       pan=0
       zoom=1
-      yaw=-.43
+      yaw=park ? .67 : -.43
     }
   }
 }

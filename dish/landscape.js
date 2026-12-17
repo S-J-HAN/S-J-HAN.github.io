@@ -2,7 +2,7 @@ import {H, add, camera, clamp, line, oval, polygon, random, scale, trail} from '
 
 const {sin,cos} = Math
 
-function brush(g, x, y, length, height, slope) {
+export function brush(g, x, y, length, height, slope) {
   const dy = length*slope
   g.beginPath()
   g.moveTo(x,y)
