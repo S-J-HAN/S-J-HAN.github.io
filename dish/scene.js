@@ -101,7 +101,14 @@ export async function createScene(view) {
       places.ariaBusy='false'
     }
   }
-  for (const button of [previous,next]) button.addEventListener('click',switchPlace)
+  for (const button of [previous,next]) {
+    button.addEventListener('click',switchPlace)
+    // Some touch browsers defer :active until the finger lifts.
+    button.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='touch' && e.isPrimary) button.classList.add('pressed')
+    })
+    button.addEventListener('lostpointercapture',()=>button.classList.remove('pressed'))
+  }
   return {
     render:scenes[0].render,
     start() {
