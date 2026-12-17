@@ -76,8 +76,36 @@
     .pub .links{margin-top:6px}
   }
 </style>
+<link rel="stylesheet" href="dish/peel.css">
+<script type="module" src="dish/peel.js"></script>
 </head>
 <body>
+<div id="corner" hidden>
+  <div id="sky">
+    <section id="walk" role="dialog" aria-modal="true" aria-label="A walk at the Stanford Dish" hidden>
+      <canvas tabindex="-1" aria-label="Click or tap the path to walk. Use the up and down arrow keys to walk, Home or End to leave the trail, and Escape to return."></canvas>
+      <p id="walk-tip"></p>
+      <button type="button" id="walk-close" aria-label="Return to homepage" title="Return to homepage (Esc)">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+    </section>
+  </div>
+  <div id="paper">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <linearGradient id="back" x1="0" y1="1" x2="1" y2="0">
+          <stop stop-color="#fff"/>
+          <stop offset=".18" stop-color="#fbfcfd"/>
+          <stop offset=".38" stop-color="#e4e8ed"/>
+          <stop offset=".475" stop-color="#c8ced7"/>
+          <stop offset=".50" stop-color="#f1f5fa"/>
+        </linearGradient>
+      </defs>
+      <path id="curl" fill="url(#back)" d="M0 0Q10 39 4 96Q61 90 100 100Z"/>
+    </svg>
+    <button type="button" id="pull" aria-label="Peel back the corner for a walk at the Stanford Dish" aria-controls="walk" aria-haspopup="dialog"></button>
+  </div>
+</div>
 <div class="wrap">
 
   <section class="intro">

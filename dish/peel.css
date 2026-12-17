@@ -1,0 +1,111 @@
+@property --tug {
+  syntax: "<number>";
+  initial-value: 1;
+  inherits: false;
+}
+@property --lift {
+  syntax: "<number>";
+  initial-value: 1;
+  inherits: false;
+}
+#corner {
+  --fold: clamp(50px, 5.5vw, 72px);
+  --side: calc(var(--fold) * var(--tug, 1) * var(--lift, 1));
+  position: fixed;
+  container-type: size;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#corner button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: white;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#corner button:focus-visible { outline: 3px solid #193655; outline-offset: -3px }
+#paper {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--side);
+  height: var(--side);
+}
+#paper svg { display: block; width: 100%; overflow: visible }
+#paper svg { filter: drop-shadow(-2px 3px 3px #273a5a42) drop-shadow(-1px 1px 1px #0c22461c) }
+#corner:is(.dragging,.turning) #paper svg { filter: drop-shadow(-6px 8px 12px #273a5a40) }
+#pull { width: 100%; height: 100%; cursor: grab }
+#pull:active { cursor: grabbing }
+#corner:not(.ready) #walk canvas { visibility: hidden }
+#corner.open #paper, #corner.turning #pull { display: none }
+@media (prefers-reduced-motion: no-preference) {
+  #corner:not(.open,.turning,.dragging) { animation: tug 6s ease-in-out infinite; transition: --lift .25s }
+  @media (hover:hover) {
+    #corner:not(.open,.turning,.dragging):has(#paper:hover) { --lift: 1.32 }
+  }
+}
+@keyframes tug {
+  0%, 12%, 20%, 100% { --tug: 1 }
+  8% { --tug: 1.16 }
+  16% { --tug: 1.06 }
+}
+/* The paper moves over one full-sized sky, even when only a corner shows. */
+#sky {
+  position: absolute;
+  inset: 0;
+  background: #72a8de url("foothills.webp") 67% top / max(100%, 101cqh) 49.2% no-repeat;
+  clip-path: polygon(calc(100% - var(--side)) 0, 100% 0, 100% var(--side));
+}
+#walk { position: absolute; inset: 0 }
+#walk canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+#corner.open #sky { clip-path: none; pointer-events: auto }
+#corner #walk-close {
+  display: grid;
+  place-items: center;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #20355335;
+  cursor: pointer;
+  transition: background .2s, opacity .25s;
+}
+#corner #walk-close:hover { background: #20355366 }
+#corner:not(.open) #walk-close { opacity: 0; pointer-events: none }
+#walk-tip {
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 24px;
+  margin: 0;
+  padding: 8px 16px;
+  white-space: nowrap;
+  background: #262332a8;
+  color: #fffbef;
+  font: 500 14px/1.45 var(--bfont);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .4s;
+}
+#corner.open #walk-tip.show { opacity: 1 }
+/* Let the corner scroll out with the heading if it would cover the text column. */
+@media (max-width: 1040px) {
+  #corner:not(.dragging,.turning,.open) { position: absolute }
+}
