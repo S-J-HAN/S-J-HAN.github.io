@@ -279,14 +279,7 @@ export function drawWalker(g, camera, position, yaw, feet, time) {
   const stroke=(color,w,...points)=>line(g,color,px*w*headSize,...points.map(p=>feature(...p)))
   g.lineCap='round'
   if(front<-.22) return
-  if(front>.45) {
-    const mouth=[[-.039,-.069,.101],[0,-.075,.113],[.04,-.068,.101],[.019,-.092,.105],[0,-.097,.106],[-.023,-.091,.104]]
-    polygon(g,'#72362d',mouth.map(p=>feature(...p)))
-    stroke('#fff1d7',.009,[-.027,-.075,.107],[0,-.08,.114],[.027,-.074,.109])
-  }
   if(front>.06) {
-    polygon(g,'#9e533c',[feature(-.003,.004,.118),feature(-.014,-.048,.131),feature(.01,-.047,.129)])
-    stroke('#ffd092',.006,[.001,-.015,.123],[.009,-.043,.137])
     stroke(ink,.01,[-.017,.003,.126],[0,.007,.129],[.017,.003,.126])
     // Swept side part, with glints following the direction of the hair.
     polygon(g,'#10131b',[[.051,.117,.099],[.034,.077,.121],[-.024,.047,.124],[-.08,.006,.103],
