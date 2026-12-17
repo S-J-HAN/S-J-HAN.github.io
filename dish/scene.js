@@ -1,9 +1,10 @@
 import {H, camera, clamp, horizon, mix, oval, polygon, route, trail} from './world.js'
-import {margin, paint, straw} from './landscape.js'
+import {hillsideWind, margin, paint} from './landscape.js'
 import {telescope} from './telescope.js'
 import {drawWalker, footsteps, pivotFeet, planSteps} from './walker.js'
 import {loadPark, paintPark, parkTrack} from './park.js'
 import {traffic} from './traffic.js'
+import {createHome} from './home.js'
 
 const {sin,cos,abs,PI} = Math
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -47,33 +48,36 @@ export async function createScene(view) {
   const places=view.querySelector('#places')
   const [previous,next]=places.querySelectorAll('button')
   const message=view.querySelector('#place-error')
-  const dish=await createPlace(view,canvas,false)
-  let park, current=dish, open=false, errorTimer
+  const build=[
+    ()=>createPlace(view,canvas,false),
+    async()=>{ await loadPark(); return createPlace(view,canvas,true) },
+    ()=>createHome(view,canvas)
+  ]
+  const scenes=[await build[0]()]
+  let index=0, open=false, errorTimer
   function clearError() {
     clearTimeout(errorTimer)
     message.textContent=''
   }
-  function startPlace(destination) {
-    const focused=places.contains(document.activeElement)
-    current=destination
-    previous.disabled=current===dish
-    next.disabled=current===park
-    if (focused) (previous.disabled ? next : previous).focus({preventScroll:true})
-    current.start()
+  function startPlace(i) {
+    const focused=document.activeElement
+    index=i
+    previous.disabled=i===0
+    next.disabled=i===build.length-1
+    if (places.contains(focused) && focused.disabled) {
+      (previous.disabled ? next : previous).focus({preventScroll:true})
+    }
+    scenes[i].start()
   }
   async function switchPlace(event) {
     if (!open || event.currentTarget.disabled || places.ariaBusy==='true') return
     clearError()
     places.ariaBusy='true'
-    const toPark=event.currentTarget===next
+    const i=index+(event.currentTarget===next ? 1 : -1)
     try {
-      if (toPark && !park) {
-        await loadPark()
-        park=await createPlace(view,canvas,true)
-      }
+      scenes[i] ??= await build[i]()
       if (!open) return
-      const destination=toPark ? park : dish
-      await destination.resize()
+      await scenes[i].resize()
       if (!open) return
       // Fade the old painting away while the new one is already interactive.
       if (!reduced.matches) {
@@ -85,8 +89,8 @@ export async function createScene(view) {
         canvas.after(still)
         still.animate([{opacity:1},{opacity:0}],{duration:310,easing:'ease-out'}).onfinish=()=>still.remove()
       }
-      current.stop()
-      startPlace(destination)
+      scenes[index].stop()
+      startPlace(i)
     } catch (error) {
       console.error('Unable to switch places',error)
       if (open) {
@@ -99,16 +103,16 @@ export async function createScene(view) {
   }
   for (const button of [previous,next]) button.addEventListener('click',switchPlace)
   return {
-    render:dish.render,
+    render:scenes[0].render,
     start() {
       open=true
-      startPlace(dish)
+      startPlace(0)
       loadPark().catch(()=>{}) // Retry on selection if preloading failed.
     },
     stop() {
       open=false
       clearError()
-      current.stop()
+      scenes[index].stop()
     }
   }
 }
@@ -132,7 +136,7 @@ async function createPlace(view,canvas,park) {
     const nextWidth=aspect*H, scale=h*density/H
     const track=park && parkTrack(nextWidth,h)
     const next=park ? {ground:document.createElement('canvas')} : await hillside(nextWidth,scale)
-    if (park) paintPark(next.ground,await loadPark(),track,scale)
+    if (park) next.wind=paintPark(next.ground,await loadPark(),track,scale)
     if (rev!==revision) {
       next.ground.close?.()
       return
@@ -195,6 +199,7 @@ async function createPlace(view,canvas,park) {
     g.translate(-center,-horizon)
     if (park) {
       g.drawImage(field.ground,0,0,width,H)
+      field.wind(g,time)
       swifts(g,width,time)
     } else {
       g.drawImage(peaks,0,0,width,502)
@@ -204,9 +209,7 @@ async function createPlace(view,canvas,park) {
       g.save()
       g.transform(1,0,-pan/cam.height,1,pan*horizon/cam.height,0)
       g.drawImage(field.ground,-margin,0,width+margin*2,H)
-      for(const stalk of field.grass) {
-        straw(g,stalk,.14*sin(stalk[0]*.017+time*2.26)+.12*sin(time*3))
-      }
+      hillsideWind(g,field.grass,time)
       g.restore()
     }
     const eye=p=>[p[0]-pan,p[1],p[2]]
@@ -226,7 +229,7 @@ async function createPlace(view,canvas,park) {
     if (marked) ring(target,false)
     if (hover && (!marked || separation(hover,target)>.35)) ring(hover,!!marked)
     canvas.style.cursor=hover?'pointer':''
-    const draw=()=>drawWalker(g,cam,eye(current.position),yaw,pose(),time,park)
+    const draw=()=>drawWalker(g,cam,eye(current.position),yaw,pose(),time,{outfit:park ? 'running' : 'jacket'})
     if (park) visitors(g,reduced.matches ? 0 : dt,current,draw)
     else draw()
   }
@@ -357,8 +360,8 @@ async function createPlace(view,canvas,park) {
   return {
     render,resize,
     start() {
-      label.textContent=park ? 'Centennial Park' : 'Stanford Dish'
-      view.setAttribute('aria-label',park ? 'A run in Centennial Park, Sydney' : 'A walk at the Stanford Dish')
+      label.textContent=park ? 'Centennial Parklands' : 'The Dish'
+      view.setAttribute('aria-label',park ? 'Centennial Parklands, Sydney' : 'The Dish, Stanford')
       canvas.setAttribute('aria-label', (park ? 'Click or tap the track to run.' : 'Click or tap the path to walk.')+
         ' Use the arrow keys to move, Home or End to leave the trail, and Escape to return.')
       dirty=true

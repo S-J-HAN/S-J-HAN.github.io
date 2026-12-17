@@ -1,5 +1,6 @@
 import {H, camera, clamp, horizon, line, oval, polygon, random, ribbon} from './world.js'
 import {brush} from './landscape.js'
+import {breeze,sprigs} from './wind.js'
 
 let backdrop
 export function loadPark() {
@@ -100,19 +101,42 @@ export function paintPark(canvas,image,{cam,path,y},resolution) {
     }
   }
 
-  // Loose foreground blades and small groups of daisies.
+  // Paint the short grass once, keeping the taller blades and daisies
+  // separate so they can bend about their roots.
+  const blades=[], flowers=[]
   for(let i=0;i<width*3;i++) {
     const x=rand()*width,v=H+15-rand()*(H-y-67)
     const h=(5+rand()**2*31)*(.7+.42*Math.sin(x*.034+v*.025))
     const color=rand()>.65?'#eac762a8':rand()<.55?'#586930a1':'#b8bb4fb4'
     for(let j=0;j<4;j++) {
       const u=x+(rand()-.5)*h
-      polygon(g,color,[[u-1.4,v],[u-h*rand()*.72,v-h*rand()],[u+1.5,v]])
+      const dx=-h*rand()*.72,dy=-h*rand()
+      if(dy<-12 && j%2===0) blades.push([u,v,dx,dy,color])
+      else polygon(g,color,[[u-1.4,v],[u+dx,v+dy],[u+1.5,v]])
     }
-    if(h>17 && rand()<.12) {
-      line(g,'#69702e',1.2,[x,v],[x-h*.18,v-h])
-      oval(g,'#fff6c9',x-h*.18,v-h,3.6,1.8,-.4)
-      oval(g,'#e5a734',x-h*.18,v-h,1.5,1.1)
+    if(h>17 && rand()<.12) flowers.push([x,v,h])
+  }
+
+  const leaves=['#26433cbb','#425633aa','#708034ba','#8c9030ab']
+  const crowns=sprigs([[49,234],[133,269],[239,262],[358,257],[449,159],[485,184],
+    [475,223],[555,207],[635,196],[717,223],[796,225]].map(([x,v])=>
+      [x,v,6,-10,3.8,leaves,7]),526)
+  return (g,time)=>{
+    g.save()
+    g.translate((width-span)*.52,0)
+    g.scale(span/836,(y+59)/470)
+    crowns(g,time)
+    g.restore()
+    for(const [x,v,dx,dy,color] of blades) {
+      const tip=x+dx-dy*.17*breeze(x,v,time)
+      polygon(g,color,[[x-1.4,v],[tip,v+dy],[x+1.5,v]])
+    }
+    for(const [x,v,h] of flowers) {
+      const bend=breeze(x,v,time)*.16
+      const tip=x+h*(bend-.18)
+      line(g,'#69702e',1.2,[x,v],[x+h*(bend*.24-.09),v-h*.5],[tip,v-h])
+      oval(g,'#fff6c9',tip,v-h,3.6,1.8,-.4+bend)
+      oval(g,'#e5a734',tip,v-h,1.5,1.1)
     }
   }
 }

@@ -56,8 +56,11 @@
 
   .phone-br{display:none}   /* the phone-only line break and one-space indent in the name */
 
+  @media (min-width:641px) and (max-width:1200px){
+    .wrap{padding-top:80px}
+  }
   @media (max-width:640px){
-    .wrap{padding:48px 24px 56px}
+    .wrap{padding:56px 24px 56px}
     /* Intro: headshot beside the name (set on two lines), blurb and links across the full width below.
        The photo spans exactly from the top of the capitals (.16 of the font size below the name's top) to the
        baseline of the second line (1.94 below it). */
@@ -82,7 +85,7 @@
 <body>
 <div id="corner" hidden>
   <div id="sky">
-    <section id="walk" role="dialog" aria-modal="true" aria-label="A walk at the Stanford Dish" hidden>
+    <section id="walk" role="dialog" aria-modal="true" aria-label="The Dish, Stanford" hidden>
       <canvas tabindex="-1" aria-label="Click or tap the path to walk. Use the up and down arrow keys to walk, Home or End to leave the trail, and Escape to return."></canvas>
       <p id="place-error" role="alert"></p>
       <button type="button" id="walk-close" aria-label="Return to homepage" title="Return to homepage (Esc)">
@@ -92,7 +95,7 @@
         <button type="button" aria-label="Previous place" disabled>
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg>
         </button>
-        <span aria-live="polite">Stanford Dish</span>
+        <span aria-live="polite">The Dish</span>
         <button type="button" aria-label="Next place">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg>
         </button>

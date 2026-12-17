@@ -169,8 +169,16 @@ const rubber=['#554d52','#746968','#978983','#c1b0a1','#e3cdb6','#fff1db']
 const ink='#181923'
 const tee=['#090c15','#101421','#191e29','#272b34','#40424b','#777371']
 const shorts=['#080a12','#10121b','#181a22','#242831','#393b44','#67635d']
+const navy=['#080f21','#0e1b32','#172c50','#213d67','#385783','#73849a']
+const knit=['#080e1b','#0a162c','#12233f','#1b3255','#2d486b','#526787']
+const sweats=['#090a10','#101117','#191b22','#25272e','#383940','#605f60']
+const elastic=['#06070d','#0b0d13','#11131b','#1b1e26','#2d3039','#49494e']
+const cord=['#4c5260','#727987','#a8adb2','#cac9c0','#e6ddc6','#fff0cc']
 
-export function drawWalker(g, camera, position, yaw, feet, time, runner=false) {
+// One lit, textured mesh renderer for the walker and the people at home.
+// The origin of each figure is the ground directly below its pose.
+const fabrics=new Set([jacket,denim,tee,shorts,navy,sweats])
+export function figure(g,camera,position,yaw,clothColors=fabrics) {
   const {project, focal}=camera
   const px=focal/position[2]
   const toWorld=([x,y,z]) => add(position,[x*cos(yaw)+z*sin(yaw),y,x*sin(yaw)-z*cos(yaw)])
@@ -181,13 +189,13 @@ export function drawWalker(g, camera, position, yaw, feet, time, runner=false) {
   const [x,y]=project(position)
   const paint=painter(g,x,y,px)
   oval(g,'#15172759',x,y,px*.35,px*.075)
-  g.beginPath()
+  const cast=new Path2D()
 
   function vertex(p,n,s,t) {
     const light=dot(sun,n)
     const rim=Math.max(0,1-Math.abs(n[2]))*Math.max(0,n[0])
     const tone=.395+.415*light+.26*rim
-    const shadow=project([p[0]-1.22*p[1],0,p[2]+.43*p[1]])
+    const shadow=project([p[0]-(camera.shadow ?? 1.22)*p[1],0,p[2]+.43*p[1]])
     return {point:paint.vertex(project(p),p[2],tone,s,t),shadow}
   }
   function patch(a,b,c,d,palette) {
@@ -195,11 +203,11 @@ export function drawWalker(g, camera, position, yaw, feet, time, runner=false) {
     // Project the same mesh toward the ground for the cast shadow.
     const [ax,ay]=a.shadow, [bx,by]=b.shadow, [cx,cy]=c.shadow
     if((bx-ax)*(cy-ay)<(by-ay)*(cx-ax)) return
-    g.moveTo(ax,ay)
-    g.lineTo(bx,by)
-    g.lineTo(cx,cy)
-    g.lineTo(...d.shadow)
-    g.closePath()
+    cast.moveTo(ax,ay)
+    cast.lineTo(bx,by)
+    cast.lineTo(cx,cy)
+    cast.lineTo(...d.shadow)
+    cast.closePath()
   }
   function face(points,palette) {
     const v=points.map(toWorld)
@@ -210,12 +218,13 @@ export function drawWalker(g, camera, position, yaw, feet, time, runner=false) {
   // Derive a single smooth normal at each vertex from neighbouring
   // sections of the garment, including at the knee and elbow.
   function loft(rows,palette,count=16,gap=0,twist=0,pitch=0) {
-    const cloth=palette===jacket || palette===denim || palette===tee || palette===shorts
-    const rings=rows.map(([x,y,z,w,d],i)=>Array.from({length:count+1},(_,j)=>{
+    const cloth=clothColors.has(palette)
+    const rings=rows.map(([x,y,z,w,d,foldScale=1],i)=>Array.from({length:count+1},(_,j)=>{
       const a=gap+(2*PI-2*gap)*j/count
-      const crease=cloth ? .008*sin(i*2.7+a*4)*sin(PI*j/count) : 0
+      const ripple=cloth ? foldScale*sin(PI*j/count) : 0
+      const crease=cloth ? .008*sin(i*2.7+a*4)*ripple : 0
       const dx=(w+crease)*sin(a), dz=(d+crease)*cos(a)
-      const fold=cloth ? .012*sin(a*3+i*.35)*sin(PI*j/count) : 0
+      const fold=cloth ? .012*sin(a*3+i*.35)*ripple : 0
       return toWorld([x+dx*cos(twist)+dz*cos(pitch)*sin(twist),y+dz*sin(pitch)+fold,
         z+dz*cos(pitch)*cos(twist)-dx*sin(twist)])
     }))
@@ -244,16 +253,66 @@ export function drawWalker(g, camera, position, yaw, feet, time, runner=false) {
     const pitch=Math.atan2(start[2]-end[2],end[1]-start[1])
     loft(rows.map(([t,w,d=w])=>[...between(start,end,t),w,d]),palette,12,0,0,pitch)
   }
+  function finish() {
+    g.fillStyle='#15192999'
+    g.fill(cast)
+    g.lineJoin='round'
+    paint.finish()
+  }
+  return {loft,limb,ball,face,screen,px,finish}
+}
+
+function pullover({loft},torso,step) {
+  // Gather the fleece above the waistband, with the pouch sewn over it.
+  loft([torso(-.076,0,.205,.142),torso(-.018,0,.213,.148)],knit)
+  loft([torso(-.035,0,.216,.15),torso(-.009,.005,.23,.165),
+    torso(.032,.004,.24,.17),torso(.111,.003,.222,.157),
+    torso(.219,.007,.217,.15),torso(.329,.008,.229,.156),
+    torso(.399,.008,.228,.142),torso(.45,.011,.199,.123),
+    torso(.495,.016,.085,.086)],navy,22)
+  loft([torso(-.004,.014,.234,.164),torso(.037,.017,.24,.17),
+    torso(.085,.018,.232,.163),torso(.158,.02,.132,.154)],navy,12,PI-.93,PI)
+
+  // One continuous surface from the short rounded tip up over the
+  // shoulders and around the neckline keeps the folds soft at the nape.
+  const hood=(y,z,w,d,fold=.45)=>[...torso(y,z,w,d),fold]
+  loft([hood(.249,-.153,.009,.006,0),hood(.256,-.152,.035,.016,.3),
+    hood(.275,-.147,.057,.028),hood(.31,-.13,.082,.048),
+    hood(.35,-.099,.113,.085),hood(.389,-.059,.146,.129),
+    hood(.421,-.019,.164,.168),hood(.447,-.002,.16,.176),
+    hood(.468,.001,.139,.151),hood(.483,.005,.106,.115),
+    hood(.479,.012,.071,.079,.3)],navy,20,0,0,-.33)
+  for(const side of [-1,1]) {
+    const lace=(y,z,x,r=.005)=>{
+      const row=torso(y,z,r,r)
+      row[0]+=side*x+.009*step*(.43-y)/.2
+      return row
+    }
+    const end=.246+.014*side
+    loft([lace(end,.174,.056),lace(.323,.176,.05),lace(.38,.161,.053),
+      lace(.403,.175,.045),lace(.423,.157,.044)],cord,6)
+    loft([lace(end-.02,.174,.056,.006),lace(end,.174,.056,.006)],knit,6)
+  }
+}
+
+export function drawWalker(g, camera, position, yaw, feet, time, {outfit='jacket',seated=0,desk=null}={}) {
+  const model=figure(g,camera,position,yaw)
+  const {loft,limb,ball,face,screen,px,finish}=model
+  const runner=outfit==='running', hoodie=outfit==='hoodie'
+  const sleeve=hoodie ? navy : jacket
   const run=feet?.run ?? 0
-  const lean=run*.091
+  // Keep the soles on the ground while the hips travel back to the
+  // cushion. Lean forward during the transfer of weight to the seat.
+  const pelvis=-.411*seated
+  const lean=run*.091+.123*seated+.057*(desk?.typing ?? 0)+.084*sin(PI*seated)
   const step=feet?.swing ?? (feet ? clamp((feet[1][2]-feet[-1][2])/.68,-1,1) : 0)
   const sway=feet ? (feet[-1][1]-feet[1][1])*(runner ? .056 : .25) : .006*sin(time*1.35)
-  const hip=run ? .941+run*(-.089+.09*feet.bounce) : .941-.047*step*step
+  const hip=run ? .941+run*(-.089+.09*feet.bounce) : .941-.047*step*step-.395*seated
   for (const side of [-1,1]) {
     const [ax,lift,foot,twist,pitch=0]=feet?.[side] ?? [side*.09,0,0,0]
     const ankle=.086+lift
     const s=side*step
-    const hx=side*.088+sway, hz=.041*s
+    const hx=side*.088+sway, hz=.041*s+pelvis
     const dy=hip-ankle, dz=foot-hz
     const reach=Math.hypot(dy,dz)
     // A soft limit on extension keeps the knee flexed through weight
@@ -271,13 +330,24 @@ export function drawWalker(g, camera, position, yaw, feet, time, runner=false) {
       limb(shin(1),shin(.69),[[0,.047],[.81,.048],[.9,.05],[1,.049]],shoe)
       limb(shin(.76),shin(.74),[[0,.049],[1,.05]],tee)
     } else {
-      // Let the fabric bridge the bent joint in a continuous curve.
-      const fold=t=>between(between(shin(.32),knee,t),between(knee,thigh(.32),t),t)
-      loft([[...shin(1),.071,.071],[...shin(.85),.08,.082],[...shin(.59),.081,.084],
-        [...fold(0),.083,.086],[...fold(.25),.083,.088],[...fold(.5),.082,.088],
-        [...fold(.75),.084,.089],[...fold(1),.089,.095],[...thigh(.67),.1,.11],
-        [...thigh(.83),.094,.105],[...thigh(1.02),.084,.09]],denim)
-      loft([[...shin(.97),.078,.078],[...shin(.94),.082,.082],[...shin(.86),.083,.087]],cuff)
+      const pants=hoodie ? sweats : denim
+      const calf=hoodie ? [[1,.052,.055],[.87,.06,.063],[.8,.077,.079],
+        [.72,.071,.074],[.56,.084,.087]] : [[1,.071,.071],[.85,.08,.082],[.59,.081,.084]]
+      if(seated) {
+        // At the chair the thighs are almost horizontal.
+        limb(shin(1),knee,[...calf.map(([t,w,d])=>[1-t,w,d]),[1,.084]],pants)
+        ball(knee,.084,.085,.089,pants)
+        limb(knee,thigh(1.05),[[0,.083,.089],[.3,.089,.098],[.71,.101,.11],[1,.095,.099]],pants)
+      } else {
+        // Let the fabric bridge the bent joint in a continuous curve.
+        const fold=t=>between(between(shin(.32),knee,t),between(knee,thigh(.32),t),t)
+        loft([...calf.map(([t,w,d])=>[...shin(t),w,d]),
+          [...fold(0),.083,.086],[...fold(.25),.083,.088],[...fold(.5),.082,.088],
+          [...fold(.75),.084,.089],[...fold(1),.089,.095],[...thigh(.67),.1,.11],
+          [...thigh(.83),.094,.105],[...thigh(1.02),.084,.09]],pants)
+      }
+      if(hoodie) limb(shin(.98),shin(.856),[[0,.058,.06],[1,.064,.066]],elastic)
+      else loft([[...shin(.97),.078,.078],[...shin(.94),.082,.082],[...shin(.86),.083,.087]],cuff)
     }
     const sole=(h,z,w,d)=>{
       const dz=z*cos(pitch)-h*sin(pitch)
@@ -301,7 +371,7 @@ export function drawWalker(g, camera, position, yaw, feet, time, runner=false) {
       limb(elbow,shoulder,[[0,.045],[.5,.058],[.79,.055]],skin)
       ball(elbow,.045,.047,.045,skin)
       limb(wrist,elbow,[[0,.032],[.47,.043],[.76,.052],[1,.044]],skin)
-      if (side<0) limb(wrist,elbow,[[.06,.039],[.21,.042]],tee)
+      if (side>0) limb(wrist,elbow,[[.06,.039],[.21,.042]],tee)
       const hand=between(elbow,wrist,1.22)
       ball(hand,.04,.062,.051,skin)
       ball([hand[0]-side*.025,hand[1]+.01,hand[2]+.021],.024,.039,.029,skin)
@@ -312,22 +382,59 @@ export function drawWalker(g, camera, position, yaw, feet, time, runner=false) {
     const armZ=-s*.218
     const sx=side*.202+sway, ex=side*.247+sway
     const wx=side*.251+sway, wy=elbow-.241+.042*s*s
+    if (desk) {
+      const {reach,typing}=desk
+      const upper=[sx,shoulder-.054,pelvis+lean*.88]
+      const hand=between([wx,wy-.061,.085],desk.hand(side),reach)
+      // Lift the palm over the rail and tabletop between contacts.
+      hand[1]+=.051*sin(PI*reach)+.139*sin(PI*typing)+.005*typing*sin(8*time+side)
+      const wrist=[hand[0]+.018*side,hand[1]+.064-.042*typing,
+        hand[2]-.023-reach*(.023+.036*typing)]
+      // Bend a two-link arm behind and below the shoulder-to-wrist line.
+      const delta=wrist.map((value,i)=>value-upper[i])
+      // Project a stable backward/outward bend direction perpendicular
+      // to the reach, including when the wrist passes the shoulder.
+      const pole=[side*.74,-.59,-.82]
+      const bend=unit(cross(delta,cross(pole,delta)))
+      const radius=Math.sqrt(Math.max(.0004,.307**2-(Math.hypot(...delta)/2)**2))
+      const joint=add(between(upper,wrist,.52),bend.map(v=>v*radius))
+      limb(joint,upper,[[0,.08],[.6,.09,.098],[1,.085,.095]],sleeve)
+      ball(upper,.085,.077,.093,sleeve)
+      ball(joint,.082,.081,.085,sleeve)
+      limb(wrist,joint,[[.13,.052],[.23,.073],[.5,.079],[.78,.084],[1,.08]],sleeve)
+      limb(wrist,joint,[[0,.049],[.19,.056]],knit)
+      limb(wrist,hand,[[0,.042],[1,.041]],skin)
+      ball(hand,.047,.055-.021*reach,.049+.008*typing,skin)
+      ball(add(hand,[-side*.036,.003,.027]),.022,.022,.034,skin)
+      for(let i=0;i<4;i++) {
+        const curl=[side*.031,-.024,(i-1.5)*.023]
+        const key=[side*(i-1.5)*.019,-.013+.005*sin(time*9+i),.056]
+        ball(add(hand,between(curl,key,typing)),.018,.027-.012*typing,.014+.017*typing,skin)
+      }
+      continue
+    }
     ball([wx,wy-.061,armZ+.085],.043,.09,.048,skin)
     ball([wx-side*.028,wy-.05,armZ+.12],.02,.048,.019,skin)
-    loft([[wx,wy-.004,armZ+.068,.058,.068],[wx,wy+.041,armZ+.059,.064,.063],
+    if(hoodie) loft([[wx,wy-.004,armZ+.068,.049,.054],[wx,wy+.06,armZ+.055,.055,.061]],knit)
+    const wrist=hoodie
+      ? [[wx,wy+.041,armZ+.059,.053,.058],[wx,wy+.067,armZ+.059,.075,.073]]
+      : [[wx,wy-.004,armZ+.068,.058,.068],[wx,wy+.041,armZ+.059,.064,.063]]
+    loft([...wrist,
       [ex,elbow-.135,armZ*.8,.076,.073],[ex,elbow-.06,armZ*.6,.079,.077],
       [ex,elbow-.03,armZ*.58-.014,.069,.071],[ex,elbow,armZ*.52-.025,.082,.078],
       [ex,elbow+.037,armZ*.47-.024,.078,.079],[sx,shoulder-.093,-.057*s,.082,.103],
       [sx-side*.019,shoulder-.024,-.057*s,.07,.078],
-      [sx-side*.065,shoulder+.005,-.046*s,.019,.036]],jacket)
+      [sx-side*.065,shoulder+.005,-.046*s,.019,.036]],sleeve)
   }
-  const torso=(y,z,w,d)=>[sway,y+hip,z+lean*y*2,w,d]
+  const torso=(y,z,w,d)=>[sway,y+hip,z+pelvis+lean*y*2,w,d]
   if (runner) {
     loft([torso(-.125,0,.188,.125),torso(-.045,0,.202,.143),torso(.048,0,.181,.129)],shorts)
     loft([torso(-.049,.004,.208,.143),torso(-.024,.004,.21,.145),torso(.016,.011,.198,.14),
       torso(.122,.004,.184,.125),torso(.192,0,.188,.134),torso(.328,.012,.213,.137),
       torso(.407,.009,.215,.126),torso(.451,.009,.198,.115),torso(.488,.017,.098,.089),
       torso(.49,.016,.079,.075)],tee,22)
+  } else if (hoodie) {
+    pullover(model,torso,step)
   } else {
     const chest=[torso(-.073,.002,.239,.167),torso(.041,0,.23,.154),torso(.078,.005,.21,.147),
       torso(.277,.012,.222,.148),torso(.395,.012,.226,.139),
@@ -348,7 +455,7 @@ export function drawWalker(g, camera, position, yaw, feet, time, runner=false) {
 
     loft([torso(.396,.009,.15,.151),torso(.514,.019,.091,.097)],collar,11,.46)
     for (const side of [-1,1]) {
-      const lapel=(x,y,z)=>[sway+side*x,hip+y,z]
+      const lapel=(x,y,z)=>[sway+side*x,hip+y,z+pelvis+lean*y*2]
       const flap=[lapel(.086,.344,.162),lapel(.052,.439,.16),
         lapel(.083,.512,.106),lapel(.144,.422,.131)]
       face(side>0 ? flap : flap.reverse(),collar)
@@ -359,8 +466,9 @@ export function drawWalker(g, camera, position, yaw, feet, time, runner=false) {
   const headY=hip+.653+.003*sin(time*2)
   const turn=.07*sin(time*.91)*(feet ? .2 : 1)
   const headSize=1.07
+  const tilt=.17-seated*(.46+.028*sin(time*1.7))
   function head(x,y,z) {
-    return [sway+headSize*(x*cos(turn)+z*sin(turn)),headY+headSize*(y+.17*z),.04+lean*1.26+headSize*(z*cos(turn)-x*sin(turn)-.17*y)]
+    return [sway+headSize*(x*cos(turn)+z*sin(turn)),headY+headSize*(y+tilt*z),.04+pelvis+lean*1.26+headSize*(z*cos(turn)-x*sin(turn)-tilt*y)]
   }
   const headRow=(y,z,w,d)=>[...head(0,y,z),w*headSize,d*headSize]
   loft([headRow(-.124,.049,.032,.039),headRow(-.087,.032,.074,.076),
@@ -383,10 +491,7 @@ export function drawWalker(g, camera, position, yaw, feet, time, runner=false) {
   }
   loft([[...head(.14,.067,.039),.002,.003],[...head(.104,.103,.036),.023,.036],
     [...head(.073,.137,.043),.032,.035],[...head(.102,.164,.025),.002,.003]],hair,9)
-  g.fillStyle='#15192999'
-  g.fill()
-  g.lineJoin='round'
-  paint.finish()
+  finish()
 
   const bearing=yaw+turn+Math.atan2(position[0],position[2])
   const front=cos(bearing)

@@ -17,13 +17,13 @@ export function random(seed) {
   }
 }
 
-export function camera(width, eyeHeight, lens) {
+export function camera(width, eyeHeight, lens, skyline=horizon) {
   const narrow = clamp((1280 - width) / 830)
   const height = eyeHeight ?? 4.36 + 1.4 * narrow
   const focal = lens ?? 1000 - 310 * narrow
-  const project = ([x,y,z]) => [width/2 + focal*x/z, horizon + focal*(height-y)/z]
+  const project = ([x,y,z]) => [width/2 + focal*x/z, skyline + focal*(height-y)/z]
   const ground = (u, v) => {
-    const z = focal * height / (v - horizon)
+    const z = focal * height / (v - skyline)
     return [(u - width/2) * z / focal, 0, z]
   }
   return { width, narrow, height, focal, project, ground }

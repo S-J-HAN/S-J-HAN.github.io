@@ -169,8 +169,11 @@ export function traffic(path,cam) {
     const fraction=count===2 ? .33 : .16+.25*(index%(count/2))/(count/2-1)
     const visible=cam.width*path.sample(center).position[2]/cam.focal
     const s=initial ? center+side*(fraction+random()*.05)*visible : sign>0?0:path.length
+    // Riders lean over the bars and occupy the far lane. Keep their
+    // silhouettes close to the runner, with a small variation in stature.
+    const baseSize=bike ? 1.19 : 1.05
     return {bike,sign,lane,s,speed,travel:random()*8,wait:initial?0:random()*2.7,
-      size:.83+random()*.1,top:choose(jerseys),skin:choose(skins),hat:random()<.37,
+      size:baseSize*(.96+random()*.08),top:choose(jerseys),skin:choose(skins),hat:random()<.37,
       hair:choose(['#302331','#604238','#c79053']),ponytail:random()<.31,
       pants:!bike && random()<.52,frame:choose(['#35828b','#c3472a','#efb543','#373843'])}
   }

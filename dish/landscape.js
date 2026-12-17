@@ -1,4 +1,5 @@
 import {H, add, camera, clamp, line, oval, polygon, random, scale, trail} from './world.js'
+import {breeze} from './wind.js'
 
 const {sin,cos} = Math
 
@@ -48,7 +49,7 @@ function grassland(g, width, rand) {
 
 // Small clusters of live oaks, built up from cool dark masses to sunlit
 // leaves on the right side of each crown.
-function oak(g,rand,x,y,r) {
+function oak(g,rand,x,y,r,tips) {
   for(let j=0;j<18;j++){
     g.fillStyle='#75583c44'
     brush(g,x-r*2.4+rand()*r,y+rand()*r*.09,r*2.5,r*.13,-.06)
@@ -69,8 +70,13 @@ function oak(g,rand,x,y,r) {
       const dx=cos(angle)*dist, dy=sin(angle)*dist
       const value=1.1+u+v+dx+dy+rand()*1.6
       const l=size*(.12+rand()*.29)
-      g.fillStyle=leaves[clamp(Math.floor(value),0,5)]
-      brush(g,px+size*dx-l*.6,py-size*dy,2*l,1.55*l,-.25)
+      const color=leaves[clamp(Math.floor(value),0,5)]
+      const leafX=px+size*dx-l*.6, leafY=py-size*dy
+      if(j%5===0 && d>.57 && l>1.6) tips.push([leafX,leafY,l,r,color])
+      else {
+        g.fillStyle=color
+        brush(g,leafX,leafY,2*l,1.55*l,-.25)
+      }
     }
   }
 }
@@ -155,15 +161,15 @@ function paintLandscape(g,camera,path) {
   const {width}=camera
   const rand=random(2026)
   grassland(g,width,rand)
-  const animate=[]
+  const stalks=[], tips=[]
   for(const [x,y,r,n] of [[.02,468,38,7],[.54,458,11,5],[.72,487,19,6],[.98,473,42,5],[.99,679,58,2],[.86,660,13,3],[.044,584,15,3]]) {
     for(let i=0;i<n;i++){
-      oak(g,rand,x*width+(rand()-.5)*r*3,y+rand()*r*.27,r*(.42+rand()*.65))
+      oak(g,rand,x*width+(rand()-.5)*r*3,y+rand()*r*.27,r*(.42+rand()*.65),tips)
     }
   }
   asphalt(g,camera,path,rand)
   for(const stalk of verge(camera,path,rand)) {
-    if(stalk[2]>24 && rand()<.28) animate.push(stalk)
+    if(stalk[2]>21 && rand()<.42) stalks.push(stalk)
     else straw(g,stalk)
   }
   // Foxtails along the near bank, in front of the smaller brush marks.
@@ -175,10 +181,21 @@ function paintLandscape(g,camera,path) {
     const h=(18+rand()**1.4*137)*patch
     if (h<20) continue
     const seed=[x,y,h,rand()*.8-.64,rand()]
-    if (i%3===0) animate.push(seed)
-    else straw(g,seed)
+    stalks.push(seed)
   }
-  return animate
+  return {tips,stalks}
+}
+
+export function hillsideWind(g,{tips,stalks},time) {
+  for(const [x,y,l,r,color] of tips) {
+    const bend=r*.043*breeze(x,y,time)
+    g.fillStyle=color
+    brush(g,x+bend,y+bend*.21,2*l,1.55*l,-.25)
+  }
+  for(const stalk of stalks) {
+    const [x,y,h]=stalk
+    straw(g,stalk,(h>48 ? .097 : .146)*breeze(x,y,time))
+  }
 }
 
 // Draw the expensive, static brushwork once per viewport. The extra

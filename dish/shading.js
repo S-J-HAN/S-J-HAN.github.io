@@ -1,7 +1,6 @@
 import {clamp, mix, random} from './world.js'
 
-// Only the walker needs a depth buffer. Supersample a small area around
-// the figure so small details stay legible even on the distant path.
+// Supersample a small area around each figure so details stay legible at a distance.
 const colors=new Map()
 function ramp(palette) {
   if (colors.has(palette)) return colors.get(palette)
@@ -37,14 +36,17 @@ for(let i=0;i<520;i++){
   }
 }
 
-let buffer
+// A frame can contain people at different distances. Reuse the three
+// possible surface sizes instead of allocating a fresh buffer per person.
+const surfaces=new Map()
 function surface(n) {
-  if(buffer?.width===n) return buffer
+  if(surfaces.has(n)) return surfaces.get(n)
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=n
   const g=canvas.getContext('2d')
   const image=g.createImageData(n,n)
-  buffer={canvas,g,width:n,image,pixels:new Uint32Array(image.data.buffer),depth:new Float32Array(n*n)}
+  const buffer={canvas,g,image,pixels:new Uint32Array(image.data.buffer),depth:new Float32Array(n*n)}
+  surfaces.set(n,buffer)
   return buffer
 }
 
